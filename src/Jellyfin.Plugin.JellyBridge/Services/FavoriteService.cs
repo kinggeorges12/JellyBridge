@@ -88,6 +88,35 @@ public class FavoriteService
     #region Created
 
     /// <summary>
+    /// Build the request parameters for creating a Jellyseerr request for a favorited item.
+    /// </summary>
+    private Dictionary<string, object> getFavoritesRequestParams(JellyseerrUser user, IJellyfinItem item, int tmdbId, List<int>? seasonNumbers = null)
+    {
+            
+        var userPermissionRequest4k = Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.UserPermissionRequest4k));
+        var mediaType = IJellyseerrItem.GetMediaType(item).ToString().ToLower();
+        var mediaPermission4k = IJellyseerrItem.GetMediaPermission4k(item);
+        var requestParams = new Dictionary<string, object>
+        {
+            ["mediaType"] = mediaType,
+            ["mediaId"] = tmdbId,
+            ["userId"] = user.Id,
+        };
+
+        if(userPermissionRequest4k)
+        {
+            requestParams["is4k"] = PermissionHelper.HasPermission(mediaPermission4k, user?.Permissions ?? 0);
+        }
+
+        if(seasonNumbers != null && seasonNumbers.Count > 0)
+        {
+            requestParams["seasons"] = seasonNumbers;
+        }
+
+        return requestParams;
+    }
+
+    /// <summary>
     /// Create requests for favorited bridge-only items.
     /// These are items that exist only in the Jellyseerr bridge folder and are favorited by users.
     /// Randomly assigns users to items and only marks items as processed after successful API responses.
@@ -95,8 +124,6 @@ public class FavoriteService
     public async Task<(List<(IJellyfinItem item, JellyseerrMediaRequest request)> processed, List<IJellyfinItem> blocked)> RequestFavorites(
         List<(JellyseerrUser user, IJellyfinItem item)> favoritesWithUser)
     {
-        var userPermissionRequest4k = Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.UserPermissionRequest4k));
-        var respectUserPermissions = Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.RespectUserPermissions));
         var requestResults = new List<(IJellyfinItem item, JellyseerrMediaRequest request)>();
         var blockedItems = new List<IJellyfinItem>();
         var successfullyProcessedItems = new HashSet<Guid>(); // Track items that have been successfully requested
@@ -132,32 +159,15 @@ public class FavoriteService
                 _logger.LogError("Skipping item {ItemName} - no TMDB ID found", item.Name);
                 continue;
             }
-            
-            var username = user.JellyfinUsername ?? user.Username ?? "ID " + user.Id.ToString();
-            var mediaType = IJellyseerrItem.GetMediaType(item).ToString().ToLower();
-            var mediaPermission4k = IJellyseerrItem.GetMediaPermission4k(item);
 
             try
             {
-                var requestParams = new Dictionary<string, object>
-                {
-                    ["mediaType"] = mediaType,
-                    ["mediaId"] = tmdbId.Value,
-                    ["userId"] = user.Id,
-                };
-
-                if(userPermissionRequest4k)
-                {
-                    requestParams["is4k"] = PermissionHelper.HasPermission(mediaPermission4k, user?.Permissions ?? 0);
-                }
-                
+                var username = user.JellyfinUsername ?? user.Username ?? "ID " + user.Id.ToString();
                 _logger.LogTrace("Processing Jellyseerr bridge item: {ItemName} (TMDB ID: {TmdbId}) for user {UserName}", 
                     item.Name, tmdbId.Value, username);
                 
-                var requestResult = await _apiService.CallEndpointAsync(
-                    JellyseerrEndpoint.CreateRequest,
-                    parameters: requestParams,
-                    actingUserId: respectUserPermissions ? user!.Id : null);
+                var requestParams = getFavoritesRequestParams(user, item, tmdbId.Value);
+                var requestResult = await _apiService.CallEndpointAsync(JellyseerrEndpoint.CreateRequest, parameters: requestParams);
                 var request = requestResult as JellyseerrMediaRequest;
                 
                 // Check if request is valid by verifying it has an ID (successful requests always have an ID > 0)
@@ -187,7 +197,9 @@ public class FavoriteService
             }
         }
         
-        await RequestSeasonFavoritesAsync(seasonFavorites, userPermissionRequest4k, respectUserPermissions, requestResults, blockedItems, successfullyProcessedItems);
+        var (seasonRequestResults, seasonBlockedItems) = await RequestSeasonFavoritesAsync(seasonFavorites, requestResults);
+        requestResults.AddRange(seasonRequestResults);
+        blockedItems.AddRange(seasonBlockedItems);
 
         if (requestResults.Count == 0)
         {
@@ -204,17 +216,16 @@ public class FavoriteService
     /// <summary>
     /// Request favorited seasons, combined into one request per user and show.
     /// </summary>
-    private async Task RequestSeasonFavoritesAsync(
+    private async Task<(List<(IJellyfinItem item, JellyseerrMediaRequest request)> processed, List<IJellyfinItem> blocked)> RequestSeasonFavoritesAsync(
         List<(JellyseerrUser user, IJellyfinItem item)> seasonFavorites,
-        bool userPermissionRequest4k,
-        bool respectUserPermissions,
-        List<(IJellyfinItem item, JellyseerrMediaRequest request)> requestResults,
-        List<IJellyfinItem> blockedItems,
-        HashSet<Guid> successfullyProcessedItems)
+        List<(IJellyfinItem item, JellyseerrMediaRequest request)> requestResults)
     {
+        var seasonRequestResults = new List<(IJellyfinItem item, JellyseerrMediaRequest request)>();
+        var seasonBlockedItems = new List<IJellyfinItem>();
+        var successfullyProcessedSeasons = new HashSet<Guid>(); // Track seasons that have been successfully requested
         if (seasonFavorites.Count == 0)
         {
-            return;
+            return (seasonRequestResults, seasonBlockedItems);
         }
 
         // Season favorites only reach here with season placeholders on, where series requests always cover all seasons
@@ -234,7 +245,7 @@ public class FavoriteService
             {
                 continue;
             }
-            if (successfullyProcessedItems.Contains(season.Id) || !assignedSeasonItems.Add(season.Id))
+            if (successfullyProcessedSeasons.Contains(season.Id) || !assignedSeasonItems.Add(season.Id))
             {
                 continue;
             }
@@ -268,34 +279,21 @@ public class FavoriteService
         {
             var username = user.JellyfinUsername ?? user.Username ?? "ID " + user.Id.ToString();
             var seasonNumbers = seasons.Select(s => s.SeasonNumber!.Value).Distinct().OrderBy(n => n).ToList();
-            var seriesName = seasons[0].SeriesName;
+            var firstSeason = seasons.FirstOrDefault()!;
+            var seriesName = firstSeason.SeriesName;
             try
             {
-                var requestParams = new Dictionary<string, object>
-                {
-                    ["mediaType"] = "tv",
-                    ["mediaId"] = tmdbId,
-                    ["userId"] = user.Id,
-                    ["seasons"] = seasonNumbers,
-                };
-                if (userPermissionRequest4k)
-                {
-                    requestParams["is4k"] = PermissionHelper.HasPermission(JellyseerrModel.Permission.REQUEST_4K_TV, user.Permissions);
-                }
-
                 _logger.LogDebug("Requesting seasons [{Seasons}] of {SeriesName} (TMDB ID: {TmdbId}) for user {UserName}",
                     string.Join(", ", seasonNumbers), seriesName, tmdbId, username);
 
-                var request = await _apiService.CallEndpointAsync(
-                    JellyseerrEndpoint.CreateRequest,
-                    parameters: requestParams,
-                    actingUserId: respectUserPermissions ? user.Id : null) as JellyseerrMediaRequest;
+                var requestParams = getFavoritesRequestParams(user, firstSeason, tmdbId, seasonNumbers);
+                var request = await _apiService.CallEndpointAsync(JellyseerrEndpoint.CreateRequest, parameters: requestParams) as JellyseerrMediaRequest;
                 if (request != null && request.Id != 0)
                 {
                     foreach (var season in seasons)
                     {
-                        successfullyProcessedItems.Add(season.Id);
-                        requestResults.Add((season, request));
+                        successfullyProcessedSeasons.Add(season.Id);
+                        seasonRequestResults.Add((season, request));
                     }
                     _logger.LogInformation("Requested seasons [{Seasons}] of {SeriesName} on behalf of {UserName} (request {RequestId})",
                         string.Join(", ", seasonNumbers), seriesName, username, request.Id);
@@ -304,16 +302,17 @@ public class FavoriteService
                 {
                     _logger.LogWarning("Failed to request seasons [{Seasons}] of {SeriesName} on behalf of {UserName} - no valid response from Jellyseerr",
                         string.Join(", ", seasonNumbers), seriesName, username);
-                    blockedItems.AddRange(seasons);
+                    seasonBlockedItems.AddRange(seasons);
                 }
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to request seasons [{Seasons}] of {SeriesName} on behalf of {UserName}",
                     string.Join(", ", seasonNumbers), seriesName, username);
-                blockedItems.AddRange(seasons);
+                seasonBlockedItems.AddRange(seasons);
             }
         }
+        return (seasonRequestResults, seasonBlockedItems);
     }
 
     #endregion

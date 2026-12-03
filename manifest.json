@@ -9,6 +9,78 @@
     "repositoryUrl": "https://github.com/kinggeorges12/JellyBridge",
     "versions": [
       {
+        "targetAbi": "12.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.12.0.zip",
+        "timestamp": "2026-12-03T23:55:30.043Z",
+        "checksum": "3F12FB3DBC52CAD427EE0743BCCB3563",
+        "dependencies": [],
+        "version": "5.3.12.0",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.11.9.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.11.9.zip",
+        "timestamp": "2026-12-03T23:55:30.043Z",
+        "checksum": "DD5DD0F3E4B6B6545A4E484B4C951D40",
+        "dependencies": [],
+        "version": "5.3.11.9",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.11.0.zip",
+        "timestamp": "2026-12-03T23:55:30.043Z",
+        "checksum": "5D102D17C6DABB238809B58EE88B01D7",
+        "dependencies": [],
+        "version": "5.3.11.0",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.10.7.zip",
+        "timestamp": "2026-12-03T23:55:30.043Z",
+        "checksum": "0F38F01ACDFA74543EBD5D4744905D1E",
+        "dependencies": [],
+        "version": "5.3.10.7",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "12.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.12.0.zip",
+        "timestamp": "2026-12-03T23:55:05.146Z",
+        "checksum": "E34A9E3B5C0BECC82FD96224F02F62C9",
+        "dependencies": [],
+        "version": "5.3.12.0",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.11.9.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.11.9.zip",
+        "timestamp": "2026-12-03T23:55:05.146Z",
+        "checksum": "5AB83EF5DA9D719475A1B2A646B6B0FE",
+        "dependencies": [],
+        "version": "5.3.11.9",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.11.0.zip",
+        "timestamp": "2026-12-03T23:55:05.146Z",
+        "checksum": "E732E7C61FE41CE7FDA24DD9A4E5CCA2",
+        "dependencies": [],
+        "version": "5.3.11.0",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://github.com/kinggeorges12/JellyBridge/releases/download/v5.3/JellyBridge-5.3.10.7.zip",
+        "timestamp": "2026-12-03T23:55:05.146Z",
+        "checksum": "6D94D477E348B3EB1BF76E963875EC58",
+        "dependencies": [],
+        "version": "5.3.10.7",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v5.3 - New features by @Krylik thanks to guidance from @fallenbagel (and the Seerr team): User requests for favorites now process correctly through the approve requests feature, along with blocklists. Remember to upgrade your Jellyseerr instances, as the Docker image kinggeorges12/jellyseerr is DEPRECATED."
+      },
+      {
         "dependencies": [],
         "version": "5.2.12.0",
         "checksum": "5F94B99743DBF16C546636FA35257024",
