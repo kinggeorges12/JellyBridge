@@ -10,6 +10,42 @@
     "versions": [
       {
         "targetAbi": "12.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.4.12.0.zip",
+        "timestamp": "2026-12-03T23:29:18.771Z",
+        "checksum": "58FF2AD4B0F12D194DCFCE57705972AB",
+        "dependencies": [],
+        "version": "5.4.12.0",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v5.4 - userId requires special permissions when using x-api-user"
+      },
+      {
+        "targetAbi": "10.11.9.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.4.11.9.zip",
+        "timestamp": "2026-12-03T23:29:18.771Z",
+        "checksum": "DB4AFD469A85544EC5ECC8CE23140711",
+        "dependencies": [],
+        "version": "5.4.11.9",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v5.4 - userId requires special permissions when using x-api-user"
+      },
+      {
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.4.11.0.zip",
+        "timestamp": "2026-12-03T23:29:18.771Z",
+        "checksum": "0554EBDD6E8165AF54A8D89CF814791B",
+        "dependencies": [],
+        "version": "5.4.11.0",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v5.4 - userId requires special permissions when using x-api-user"
+      },
+      {
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.4.10.7.zip",
+        "timestamp": "2026-12-03T23:29:18.771Z",
+        "checksum": "868228CA74A5ED8F510AC55A526D3A1A",
+        "dependencies": [],
+        "version": "5.4.10.7",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v5.4 - userId requires special permissions when using x-api-user"
+      },
+      {
+        "targetAbi": "12.0.0",
         "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.3.12.0.zip",
         "timestamp": "2026-12-03T22:50:09.825Z",
         "checksum": "783765C28ABD8AC9423544796F3F019A",

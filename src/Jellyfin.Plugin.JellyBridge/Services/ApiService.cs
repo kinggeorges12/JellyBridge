@@ -340,6 +340,7 @@ public class ApiService
                 if(parameters.ContainsKey("userId") && parameters["userId"] is int userId)
                 {
                     requestMessage.Headers.Add("X-API-User", userId.ToString());
+                    parameters.Remove("userId"); // Remove userId from parameters, since that requires Manage Users and Manage Requests permissions
                 }
 
                 // For POST/PUT requests, serialize parameters to JSON and set as request body
