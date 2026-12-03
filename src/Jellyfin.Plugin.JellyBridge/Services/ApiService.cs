@@ -322,9 +322,8 @@ public class ApiService
         /// <param name="method">HTTP method (defaults to GET)</param>
         /// <param name="parameters">Optional query parameters</param>
         /// <param name="templateValues">Optional template values for URL placeholders</param>
-        /// <param name="actingUserId">Optional Jellyseerr user id to act on behalf of</param>
         /// <returns>Configured HttpRequestMessage</returns>
-        public static HttpRequestMessage BuildEndpointRequest(string baseUrl, JellyseerrEndpoint endpoint, string apiKey, HttpMethod? method = null, Dictionary<string, object>? parameters = null, Dictionary<string, string>? templateValues = null, int? actingUserId = null)
+        public static HttpRequestMessage BuildEndpointRequest(string baseUrl, JellyseerrEndpoint endpoint, string apiKey, HttpMethod? method = null, Dictionary<string, object>? parameters = null, Dictionary<string, string>? templateValues = null)
         {
             var httpMethod = method ?? GetEndpoint(endpoint).Method;
             var isBodyMethod = httpMethod == HttpMethod.Post || httpMethod == HttpMethod.Put;
@@ -335,15 +334,20 @@ public class ApiService
             var requestMessage = new HttpRequestMessage(httpMethod, url);
             requestMessage.Headers.Add("X-Api-Key", apiKey);
             requestMessage.Headers.Add("Accept", "application/json");
-            if (actingUserId.HasValue)
+
+            if (parameters != null)
             {
-                requestMessage.Headers.Add("X-Api-User", actingUserId.Value.ToString());
-            }
-            
-            if (isBodyMethod && parameters != null)
-            {
-                var json = JsonSerializer.Serialize(parameters);
-                requestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                if(parameters.ContainsKey("userId") && parameters["userId"] is int userId)
+                {
+                    requestMessage.Headers.Add("X-API-User", userId.ToString());
+                }
+
+                // For POST/PUT requests, serialize parameters to JSON and set as request body
+                if (isBodyMethod)
+                {
+                    var json = JsonSerializer.Serialize(parameters);
+                    requestMessage.Content = new StringContent(json, Encoding.UTF8, "application/json");
+                }
             }
             
             return requestMessage;
@@ -463,7 +467,7 @@ public class ApiService
             {
                 lastException = ex;
                 _logger.LogWarning("API Request Attempt {Attempt}/{MaxAttempts} timed out after {Timeout}s", 
-                    attempt, retryAttempts, Plugin.GetConfigOrDefault<int>(nameof(PluginConfiguration.RequestTimeout), config));
+                    attempt, retryAttempts, timeoutSeconds);
                 
                 if (attempt == retryAttempts)
                 {
@@ -528,8 +532,7 @@ public class ApiService
         JellyseerrEndpoint endpoint, 
         PluginConfiguration? config = null,
         Dictionary<string, object>? parameters = null,
-        Dictionary<string, string>? templates = null,
-        int? actingUserId = null
+        Dictionary<string, string>? templates = null
     ) {
         // Use default plugin config if none provided
         config ??= Plugin.GetConfiguration();
@@ -549,14 +552,6 @@ public class ApiService
             // Merge parameters if they exist, allowing passed parameters to overwrite defaults
             queryParameters = queryParameters?.Concat(parameters ?? Enumerable.Empty<KeyValuePair<string, object>>()).GroupBy(kvp => kvp.Key).ToDictionary(g => g.Key, g => g.Last().Value) ?? parameters;
             templateValues = templateValues?.Concat(templates ?? Enumerable.Empty<KeyValuePair<string, string>>()).GroupBy(kvp => kvp.Key).ToDictionary(g => g.Key, g => g.Last().Value) ?? templates;
-
-            // Jellyseerr rejects a body userId when the acting user cannot manage requests.
-            if (actingUserId.HasValue)
-            {
-                queryParameters = queryParameters?
-                    .Where(kvp => !string.Equals(kvp.Key, "userId", StringComparison.OrdinalIgnoreCase))
-                    .ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
-            }
 
             // Handle response based on pagination
             _logger.LogTrace("Endpoint {Endpoint} isPaginated: {IsPaginated}", endpoint, endpointConfig.IsPaginated);
@@ -593,7 +588,7 @@ public class ApiService
                         pageParameters = queryParameters;
                     }
                     
-                    var pageRequestMessage = JellyseerrUrlBuilder.BuildEndpointRequest(config.JellyseerrUrl, endpoint, config.ApiKey, parameters: pageParameters, templateValues: templateValues, actingUserId: actingUserId);
+                    var pageRequestMessage = JellyseerrUrlBuilder.BuildEndpointRequest(config.JellyseerrUrl, endpoint, config.ApiKey, parameters: pageParameters, templateValues: templateValues);
                     
                     // Debug: Log the complete URL being used
                     _logger.LogDebug("Making API request to URL: {Url}", pageRequestMessage.RequestUri);
@@ -663,7 +658,7 @@ public class ApiService
             else
             {
                 // Non-paginated endpoints - single request
-                var requestMessage = JellyseerrUrlBuilder.BuildEndpointRequest(config.JellyseerrUrl, endpoint, config.ApiKey, parameters: queryParameters, templateValues: templateValues, actingUserId: actingUserId);
+                var requestMessage = JellyseerrUrlBuilder.BuildEndpointRequest(config.JellyseerrUrl, endpoint, config.ApiKey, parameters: queryParameters, templateValues: templateValues);
                 _logger.LogDebug("Request URL: {Url}", requestMessage.RequestUri);
                 
                 // Make the API request
@@ -718,7 +713,7 @@ public class ApiService
                         && !Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.UseSeasonPlaceholders), config) ?
                         new List<int> { 1 } : "all", // Send [1] for first season, "all" otherwise
                     ["userId"] = 0, //REQUIRED
-                    ["is4k"] = false //BUG FIX: This is not required, but the Jellyseerr API allows multiple requests if unspecified.
+                    ["is4k"] = false //BUG FIX: This is not required, but the Jellyseerr API allows duplicate requests if unspecified.
                 }, null
             ),
             // ReadRequests endpoint - no parameters needed for GET requests

@@ -9,6 +9,42 @@
     "repositoryUrl": "https://github.com/kinggeorges12/JellyBridge",
     "versions": [
       {
+        "targetAbi": "12.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.3.12.0.zip",
+        "timestamp": "2026-12-03T22:50:09.825Z",
+        "checksum": "783765C28ABD8AC9423544796F3F019A",
+        "dependencies": [],
+        "version": "5.3.12.0",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v5.3 - implementing x-user-api into requests so that user requests use the quota of the target user"
+      },
+      {
+        "targetAbi": "10.11.9.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.3.11.9.zip",
+        "timestamp": "2026-12-03T22:50:09.825Z",
+        "checksum": "A9E1F21FD49464AB347A99238ABE3652",
+        "dependencies": [],
+        "version": "5.3.11.9",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v5.3 - implementing x-user-api into requests so that user requests use the quota of the target user"
+      },
+      {
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.3.11.0.zip",
+        "timestamp": "2026-12-03T22:50:09.825Z",
+        "checksum": "94C8B389D847FB78F9AA9AB8D1DB6871",
+        "dependencies": [],
+        "version": "5.3.11.0",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v5.3 - implementing x-user-api into requests so that user requests use the quota of the target user"
+      },
+      {
+        "targetAbi": "10.10.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-user-requests/release/JellyBridge-5.3.10.7.zip",
+        "timestamp": "2026-12-03T22:50:09.825Z",
+        "checksum": "9CEA64DE3F342A38B29D44A7AC0B3D0E",
+        "dependencies": [],
+        "version": "5.3.10.7",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v5.3 - implementing x-user-api into requests so that user requests use the quota of the target user"
+      },
+      {
         "dependencies": [],
         "version": "5.2.12.0",
         "checksum": "5F94B99743DBF16C546636FA35257024",
