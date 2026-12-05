@@ -172,6 +172,7 @@ public class FavoriteService
             // Skip a second copy of a title already requested in this sync (same title in two libraries).
             // Only successful requests are in the set (added next to successfullyProcessedItems below), so a
             // failed request (quota, permission, 4K) doesn't block another user's favorite of the same title.
+            var mediaType = IJellyseerrItem.GetMediaType(item).ToString().ToLower();
             if (requestedMedia.Contains((mediaType, tmdbId.Value)))
             {
                 _logger.LogDebug("Skipping favorite '{ItemName}' - the same title was already requested from another library in this sync", item.Name);
