@@ -819,6 +819,26 @@
                         <div id="discoverLibraryList"></div>
                         <div id="libraryEditorHost">
                             <div id="libraryEditor" style="display: none;">
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input id="libraryEditorDefault" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
+                                        <span class="checkboxLabel">Search library: store media content from the 🔍 Jellyfin global search</span>
+                                        <span class="checkboxOutline">
+                                            <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
+                                            <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
+                                        </span>
+                                    </label>
+                                    <div class="fieldDescription" id="libraryEditorDefaultHelp">Only one library can be the default.</div>
+                                </div>
+                                <div class="inputContainer" data-depends-off="libraryEditorDefault">
+                                    <label class="inputLabel" for="libraryEditorType">Media Type</label>
+                                    <select id="libraryEditorType" is="emby-input" class="emby-input emby-select">
+                                        <option value="All">All</option>
+                                        <option value="Movies">Movies</option>
+                                        <option value="Series">Series</option>
+                                    </select>
+                                    <div class="fieldDescription">Select the media type for this library. <i>Note: Search libraries must include both Movies or Series.</i></div>
+                                </div>
                                 <div class="inputContainer">
                                     <input is="emby-input" type="text" id="libraryEditorName" label="Library Name" />
                                     <div class="fieldDescription">Creates a folder <code id="libraryEditorFolderHint"></code> in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> and a corresponding Jellyfin library with the same name.</div>
@@ -833,26 +853,6 @@
                                         <option value="TopRated">Top rated</option>
                                     </select>
                                     <div class="fieldDescription" id="libraryEditorListHelp"></div>
-                                </div>
-                                <div class="checkboxContainer checkboxContainer-withDescription">
-                                    <label class="emby-checkbox-label">
-                                        <input id="libraryEditorDefault" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                        <span class="checkboxLabel">Default library — titles opened from search go here</span>
-                                        <span class="checkboxOutline">
-                                            <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                            <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                        </span>
-                                    </label>
-                                    <div class="fieldDescription" id="libraryEditorDefaultHelp">Only one library can be the default.</div>
-                                </div>
-                                <div class="inputContainer">
-                                    <label class="inputLabel" for="libraryEditorType">Type</label>
-                                    <select id="libraryEditorType" is="emby-input" class="emby-input emby-select">
-                                        <option value="All">All</option>
-                                        <option value="Movies">Movies</option>
-                                        <option value="Series">Series</option>
-                                    </select>
-                                    <div class="fieldDescription">Movies or Series adds the word to the name (e.g. "Popular Movies"); All removes it.</div>
                                 </div>
                                 <details id="libraryEditorManageContent">
                                     <summary>Manage Content</summary>
