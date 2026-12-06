@@ -191,7 +191,7 @@ foreach ($t in $TargetABIs) {
     Write-Host "[~] Updated version to $ver_sub in project file" -ForegroundColor Green
 
     ## Step 2: Build, package and register BOTH ABIs (10.10 and 10.11)
-    Write-Host "Step 2: Building and packaging for Jellyfin 10.10 and 10.11..." -ForegroundColor Yellow
+    Write-Host "Step 2: Building and packaging for Jellyfin-specific version..." -ForegroundColor Yellow
 
     # Remove all cached build and restore data
     #Write-Host "[~] Clearing previous build artifacts..." -ForegroundColor Yellow

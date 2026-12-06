@@ -104,7 +104,7 @@ foreach ($t in $TargetABIs) {
     Write-Host "[~] Updated version to $ver_sub in project file" -ForegroundColor Green
 
     ## Step 2: Build, package and register BOTH ABIs (10.10 and 10.11)
-    Write-Host "Step 2: Building and packaging for Jellyfin 10.10 and 10.11..." -ForegroundColor Yellow
+    Write-Host "Step 2: Building and packaging for Jellyfin-specific version..." -ForegroundColor Yellow
 
     Write-Host "\n[~] Building for Jellyfin $jf" -ForegroundColor Cyan
     $buildArgs = @(

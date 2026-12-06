@@ -534,7 +534,7 @@ function renderDiscoverLibraries(page) {
         card.setAttribute('data-library-name', entry.name || library.name || '');
 
         const tags = '<span class="libraryTag">' + escapeLibraryHtml(libraryListLabel(library.listType)) + '</span>'
-            + (isDefault ? '<span class="libraryTag libraryTagDefault">★ Default</span>' : '')
+            + (isDefault ? '<span class="libraryTag libraryTagDefault">🔍 Search</span>' : '')
             // Task 7: a freshly created library keeps this tag until its first titles land (watchLibraryFilling).
             + (fillingLibraries.has(String(entry.name || library.name || '').toLowerCase())
                 ? '<span class="libraryTag libraryTagFilling">Filling…</span>'
