@@ -31,9 +31,6 @@ export default function (view) {
             // Initialize the Discover libraries cards, status strip and migration banner (5b/5d)
             initializeDiscoverLibraries(page);
             
-            // Initialize organize library settings (Automated Library Refresh)
-            initializeOrganizeLibrary(page);
-            
             // Initialize import discover content settings including network interface and sync buttons
             initializeImportContent(page);
             
@@ -394,14 +391,6 @@ function performTestConnection(page) {
         Dashboard.hideLoadingMsg();
         testButton.disabled = false;
     });
-}
-
-// ==========================================
-// ORGANIZE DISCOVER LIBRARY FUNCTIONS
-// ==========================================
-
-function initializeOrganizeLibrary(page) {
-    setInputField(page, 'ManageJellyBridgeLibrary', true);
 }
 
 // ==========================================
@@ -803,7 +792,7 @@ function renderLibrariesMigrationBanner(page) {
     }) || discoverLibrariesEntries[0];
     const defaultName = (defaultEntry && (defaultEntry.name || defaultEntry.library?.name)) || 'Discover';
 
-    let text = '⚠️ Network Folders was removed. Your titles were moved into the "' + defaultName + '" library.';
+    let text = '⚠️ Network Folders option was removed in this version. Your existing content was moved into the "' + defaultName + '" library.';
     (config.LibrariesMigrationIssues || []).forEach(function (issue) {
         text += '<br>⚠️ ' + escapeLibraryHtml(issue);
     });
@@ -1701,6 +1690,9 @@ function initializeImportContent(page) {
     // Populate region settings
     const regionSelect = config.Region || config.ConfigDefaults.Region;
     populateRegion(page, [{ iso_3166_1: regionSelect }], regionSelect);
+
+    // Set the default value for the Automated Library Refresh checkbox
+    setInputField(page, 'ManageJellyBridgeLibrary', true);
     
     // Load active networks from saved configuration
     // If NetworkMap is null/undefined, fall back to defaults; if it's an empty array, keep it empty

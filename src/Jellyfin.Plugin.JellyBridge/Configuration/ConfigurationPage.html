@@ -471,7 +471,7 @@
                     bottom: 0;
                 }
 
-                /* Discover libraries status strip and cards (task 5b) */
+                /* Discover Libraries status strip and cards (task 5b) */
                 .libraryStatusStrip {
                     display: flex;
                     flex-wrap: wrap;
@@ -790,7 +790,7 @@
                     </div>
 
                     <div class="verticalSection" id="discoverLibrariesSection">
-                        <h2 class="sectionTitle">Discover libraries</h2>
+                        <h2 class="sectionTitle">Discover Libraries</h2>
                         <div class="fieldDescription">Each library is its own folder under the <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> and its own Jellyfin library. ★ Default is where search results go.</div>
                         <div id="discoverLibrariesReadOnlyNote" class="fieldDescription cautionText" style="display: none;">Libraries become editable after the one-time migration on the next restart.</div>
                         <div id="libraryStatusStrip" class="libraryStatusStrip">
@@ -815,11 +815,11 @@
                         <div id="libraryEditorHost">
                             <div id="libraryEditor" style="display: none;">
                                 <div class="inputContainer">
-                                    <input is="emby-input" type="text" id="libraryEditorName" label="Name" />
-                                    <div class="fieldDescription">Folder <code id="libraryEditorFolderHint"></code> · the Jellyfin library is named the same.</div>
+                                    <input is="emby-input" type="text" id="libraryEditorName" label="Library Name" />
+                                    <div class="fieldDescription">Creates a folder <code id="libraryEditorFolderHint"></code> in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> and a corresponding Jellyfin library with the same name.</div>
                                 </div>
                                 <div class="inputContainer">
-                                    <label class="inputLabel" for="libraryEditorList">List</label>
+                                    <label class="inputLabel" for="libraryEditorList">Jellyseerr List</label>
                                     <select id="libraryEditorList" is="emby-input" class="emby-input emby-select">
                                         <option value="Popular">Popular</option>
                                         <option value="NewReleases">New releases</option>
@@ -846,6 +846,10 @@
                                     <div class="fieldDescription">Movies or Series adds the word to the name (e.g. "Popular Movies"); All removes it.</div>
                                 </div>
                                 <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
+                                <div class="inputContainer">
+                                    <input id="libraryEditorPages" type="number" is="emby-input" min="0" label="Import Pages" />
+                                    <div class="fieldDescription">Maximum number of pages (each consisting of 20 items) to import from the Jellyseerr across all filter options, e.g., media types, networks, and ratings.Enter 0 to retrieve ALL pages (try a smaller number first).</div>
+                                </div>
                                 <details id="libraryEditorMore">
                                     <summary>More options</summary>
                                     <br>
@@ -872,10 +876,6 @@
                                         <div class="fieldDescription">Shows when the library is sorted by <i>Play count</i>. Smart puts each user's favourite genres first.</div>
                                     </div>
                                     <div class="inputContainer">
-                                        <input id="libraryEditorPages" type="number" is="emby-input" min="0" label="Pages" />
-                                        <div class="fieldDescription">Each page adds 20 titles you can see — for the whole library, across all its networks and kinds. Titles you already requested or have don't count.</div>
-                                    </div>
-                                    <div class="inputContainer">
                                         <input id="libraryEditorMinRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating (TMDB)" />
                                         <div class="fieldDescription">Leave empty to use the global Minimum Rating; 0 imports every rating.</div>
                                     </div>
@@ -884,8 +884,8 @@
                                         <div class="fieldDescription">Leave empty to use the global Minimum Votes. Top rated and New releases always use it; other lists only with a Minimum Rating.</div>
                                     </div>
                                     <div class="inputContainer">
-                                        <input id="libraryEditorRetention" type="number" is="emby-input" min="1" label="Keep titles for (days)" />
-                                        <div class="fieldDescription">Days a title stays after leaving the list. Leave empty to use the global Content Retention Time.</div>
+                                        <input id="libraryEditorRetention" type="number" is="emby-input" min="1" label="Retention (days)" />
+                                        <div class="fieldDescription">Maximum number of days to retain items in the collection before cleanup. JellyBridge items older than this will be removed after running the import task. Leave empty to use the global Content Retention Time.</div>
                                     </div>
                                 </details>
                                 <div class="libraryEditorActions">
@@ -954,7 +954,7 @@
                         <summary>📚 Library Setup Instructions</summary>
                         <div id="librarySetupInstructionsContent">
                             <p>Before enabling this plugin, be sure that you have created a Jellyfin library.
-                                Libraries are managed in the <span class="link" data-target-page="discoverLibrariesSection">Discover libraries</span> section — every library gets its own folder and its own Jellyfin library.
+                                Libraries are managed in the <span class="link" data-target-page="discoverLibrariesSection">Discover Libraries</span> section — every library gets its own folder and its own Jellyfin library.
                                 This activates automatic metadata downloading through Jellyfin, and ensures unique media in each JellyBridge library. You can create your own library using the recommended settings below:</p>
                             <ul>
                                 <li><strong>Content type:</strong> 🎬 Mixed Movies and Shows</li>
@@ -1014,33 +1014,11 @@
 
                     <br>
 
-                    <details id="organizeLibrarySettings">
-                        <summary>Organize Discover Library</summary>
-                        <br>
-                        <div class="fieldDescription">
-                            Configure automatic library refreshing for the Jellyfin libraries that use the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span>. The Discover libraries and their folders are managed in the <span class="link" data-target-page="discoverLibrariesSection">Discover libraries</span> section.
-                        </div>
-
-                        <div id="ManageJellyBridgeLibraryContainer" class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="ManageJellyBridgeLibrary" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                <span class="checkboxLabel">Automated Library Refresh</span>
-                                <span class="checkboxOutline">
-                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <div class="fieldDescription">After syncing, refreshes all Jellyfin libraries that contain the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> path. Runs a partial refresh <i>🔄 Search for missing metadata ✅ Replace all images</i> (this may take more time to retrieve new media data from TMDB and other providers), and an additional full refresh <i>🔄Replace all metadata</i> if items are hidden or deleted (this takes less time).</div>
-                        </div>
-                    </details>
-
-                    <br>
-
                     <details id="syncSettings">
                         <summary>Import Discover Content</summary>
                         <br>
                         <div class="fieldDescription" style="margin-bottom: 16px;">
-                            Configure how content is discovered and imported from Jellyseerr. Select which geographic region and networks to pull content from, control how much content is fetched, and set retention policies for discovered items. Once migrated to Discover libraries, the networks, pages, rating and retention settings live inside each library's editor (gear).
+                            Configure how content is discovered and imported from Jellyseerr. The Jellyfin libraries use folders in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span>. Manage the discover content in the <span class="link" data-target-page="discoverLibrariesSection">Discover Libraries</span> section. After migrating to Discover Libraries, the networks, pages, rating and retention settings live inside the editor for each library (⚙️ button).
                         </div>
 
                         <div class="checkboxContainer checkboxContainer-withDescription" id="EnableSearchResultsContainer">
@@ -1052,19 +1030,7 @@
                                     <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
                                 </span>
                             </label>
-                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the <span class="link" data-target-page="discoverLibrariesSection">Default library</span>.</div>
-                        </div>
-
-                        <div class="checkboxContainer checkboxContainer-withDescription" id="EnableSearchResultsContainer" data-depends-off="UseNetworkFolders">
-                            <label class="emby-checkbox-label">
-                                <input id="EnableSearchResults" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                <span class="checkboxLabel">Search Integration</span>
-                                <span class="checkboxOutline">
-                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the JellyBridge library. <i>Note: Not compatible with <span class="link" data-target-page="UseNetworkFoldersContainer">Network Folders</span>.</i></div>
+                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the <span class="link" data-target-page="discoverLibraryList">Default Library</span>.</div>
                         </div>
 
                         <div class="inputContainer" id="regionContainer">
@@ -1147,6 +1113,18 @@
                         <div class="inputContainer" id="MaxRetentionDaysContainer">
                             <input id="MaxRetentionDays" type="number" is="emby-input" min="1" label="Content Retention Time (days)"/>
                             <div class="fieldDescription">Maximum number of days to retain items in the collection before cleanup. JellyBridge items older than this will be removed after running the import task.</div>
+                        </div>
+
+                        <div id="ManageJellyBridgeLibraryContainer" class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="ManageJellyBridgeLibrary" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
+                                <span class="checkboxLabel">Automated Library Refresh</span>
+                                <span class="checkboxOutline">
+                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
+                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
+                                </span>
+                            </label>
+                            <div class="fieldDescription">After syncing, refreshes all Jellyfin libraries that contain the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> path. Runs a partial refresh <i>🔄 Search for missing metadata ✅ Replace all images</i> (this may take more time to retrieve new media data from TMDB and other providers), and an additional full refresh <i>🔄Replace all metadata</i> if items are hidden or deleted (this takes less time).</div>
                         </div>
 
                         <div>
