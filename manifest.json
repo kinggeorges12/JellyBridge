@@ -12,37 +12,37 @@
         "version": "6.0.12.0",
         "targetAbi": "12.0.0",
         "dependencies": [],
-        "changelog": "Jellyfin 12.0.0: JellyBridge v6.0 - Testing feature for multiple discover libraries",
-        "timestamp": "2026-12-05T23:55:17.552Z",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v6.0 - Removing respect user permissions",
+        "timestamp": "2026-12-06T01:15:19.714Z",
         "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.0.12.0.zip",
-        "checksum": "E1B8BBE8CDCABF8F37E537DEA9821CDD"
+        "checksum": "F38DA60A052166D16A804E45B8953FD2"
       },
       {
         "version": "6.0.11.9",
         "targetAbi": "10.11.9.0",
         "dependencies": [],
-        "changelog": "Jellyfin 10.11.9: JellyBridge v6.0 - Testing feature for multiple discover libraries",
-        "timestamp": "2026-12-05T23:55:17.552Z",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v6.0 - Removing respect user permissions",
+        "timestamp": "2026-12-06T01:15:19.714Z",
         "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.0.11.9.zip",
-        "checksum": "3280E8F408EA7BC8208F88769039CCE7"
+        "checksum": "F6B0571B5EA18E5997A3B26A187E522E"
       },
       {
         "version": "6.0.11.0",
         "targetAbi": "10.11.0.0",
         "dependencies": [],
-        "changelog": "Jellyfin 10.11.0: JellyBridge v6.0 - Testing feature for multiple discover libraries",
-        "timestamp": "2026-12-05T23:55:17.552Z",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v6.0 - Removing respect user permissions",
+        "timestamp": "2026-12-06T01:15:19.714Z",
         "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.0.11.0.zip",
-        "checksum": "759D462B2091C8B8A780958F00898278"
+        "checksum": "9BD4BD8677C4C1C3067A640E2D12457F"
       },
       {
         "version": "6.0.10.7",
         "targetAbi": "10.10.0.0",
         "dependencies": [],
-        "changelog": "Jellyfin 10.10.7: JellyBridge v6.0 - Testing feature for multiple discover libraries",
-        "timestamp": "2026-12-05T23:55:17.552Z",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v6.0 - Removing respect user permissions",
+        "timestamp": "2026-12-06T01:15:19.714Z",
         "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.0.10.7.zip",
-        "checksum": "B50BF235F9986FD78B4E099FD12CFC4F"
+        "checksum": "CEEF21600970E1DE52E18CF671324CBE"
       },
       {
         "targetAbi": "12.0.0",

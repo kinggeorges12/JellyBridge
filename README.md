@@ -169,7 +169,6 @@ Access the configuration using the plugin page on the host machine at: `http://l
 - **Request Seasons**: Allow users to request individual seasons from a series
 - **Request Only First Season**: New favorited series will only request the first season instead of the entire series
 - **Request 4k Content**: Request 4k media content if the Jellyseerr user has permission
-- **Respect User Permissions**: Send requests as the Jellyseerr user so Jellyseerr enforces that user's request permissions, quotas, and approval rules. When disabled, requests use the API key's permissions and are only attributed to the user.
 - **Responsive Favorite Requests**: Send requests to Jellyseerr immediately when favoriting items
 - **Favorite Cleanup**: Unfavorite items from the JellyBridge library after requesting them from Jellyseerr
 - **Send Discover Library Favorite Requests to Jellyseerr**: Manually trigger the task to sync favorites

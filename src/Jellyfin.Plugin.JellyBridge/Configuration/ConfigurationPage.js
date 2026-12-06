@@ -2363,7 +2363,6 @@ function initializeManageFavorites(page) {
     setInputField(page, 'ResponsiveFavoriteRequests', true);
     setInputField(page, 'RemoveRequestedFromFavorites', true);
     setInputField(page, 'UserPermissionRequest4k', true);
-    setInputField(page, 'RespectUserPermissions', true);
     setInputField(page, 'UseSeasonPlaceholders', true);
     setInputField(page, 'RequestFirstSeason', true);
     setInputField(page, 'EnableSearchResults', true);
@@ -2575,7 +2574,6 @@ function performPluginReset(page) {
                 ResponsiveFavoriteRequests: null,
                 RemoveRequestedFromFavorites: null,
                 UserPermissionRequest4k: null,
-                RespectUserPermissions: null,
                 UseSeasonPlaceholders: null,
                 RequestFirstSeason: null,
                 EnableSearchResults: null,
@@ -2749,7 +2747,6 @@ function savePluginConfiguration(page) {
     form.ResponsiveFavoriteRequests = nullIfDefault(page.querySelector('#ResponsiveFavoriteRequests').checked, config.ConfigDefaults.ResponsiveFavoriteRequests);
     form.RemoveRequestedFromFavorites = nullIfDefault(page.querySelector('#RemoveRequestedFromFavorites').checked, config.ConfigDefaults.RemoveRequestedFromFavorites);
     form.UserPermissionRequest4k = nullIfDefault(page.querySelector('#UserPermissionRequest4k').checked, config.ConfigDefaults.UserPermissionRequest4k);
-    form.RespectUserPermissions = nullIfDefault(page.querySelector('#RespectUserPermissions').checked, config.ConfigDefaults.RespectUserPermissions);
     form.UseSeasonPlaceholders = nullIfDefault(page.querySelector('#UseSeasonPlaceholders').checked, config.ConfigDefaults.UseSeasonPlaceholders);
     form.RequestFirstSeason = nullIfDefault(page.querySelector('#RequestFirstSeason').checked, config.ConfigDefaults.RequestFirstSeason);
     form.EnableSearchResults = nullIfDefault(page.querySelector('#EnableSearchResults').checked, config.ConfigDefaults.EnableSearchResults);

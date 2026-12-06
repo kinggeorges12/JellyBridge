@@ -67,7 +67,6 @@ public class PluginConfiguration : BasePluginConfiguration
         { nameof(ResponsiveFavoriteRequests), true },
         { nameof(RemoveRequestedFromFavorites), false },
         { nameof(UserPermissionRequest4k), true },
-        { nameof(RespectUserPermissions), false },
         { nameof(RequestFirstSeason), false },
         { nameof(UseMixedMediaLibrary), true },
         // The libraries migration (task 4) reads these three when converting the old layout
@@ -246,12 +245,6 @@ public class PluginConfiguration : BasePluginConfiguration
     /// When enabled, requests will use the 4k permissions of the user, rather than requesting the default non-4k content.
     /// </summary>
     public bool? UserPermissionRequest4k { get; set; }
-
-    /// <summary>
-    /// Gets or sets whether requests are sent as the Jellyseerr user so Jellyseerr
-    /// enforces that user's permissions, quota, and approval rules.
-    /// </summary>
-    public bool? RespectUserPermissions { get; set; }
 
     /// <summary>
     /// When enabled, requests will only be made for the first season of a show.

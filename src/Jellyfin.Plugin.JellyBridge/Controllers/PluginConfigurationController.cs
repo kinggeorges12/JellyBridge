@@ -71,7 +71,6 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     UseSeasonPlaceholders = config.UseSeasonPlaceholders,
                     RequestFirstSeason = config.RequestFirstSeason,
                     UserPermissionRequest4k = config.UserPermissionRequest4k,
-                    RespectUserPermissions = config.RespectUserPermissions,
                     RemoveRequestedFromFavorites = config.RemoveRequestedFromFavorites,
                     EnableSearchResults = config.EnableSearchResults,
 
@@ -182,7 +181,6 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     SetJsonValue<bool?>(configData, nameof(config.UseSeasonPlaceholders), config);
                     SetJsonValue<bool?>(configData, nameof(config.RequestFirstSeason), config);
                     SetJsonValue<bool?>(configData, nameof(config.UserPermissionRequest4k), config);
-                    SetJsonValue<bool?>(configData, nameof(config.RespectUserPermissions), config);
                     SetJsonValue<bool?>(configData, nameof(config.RemoveRequestedFromFavorites), config);
                     SetJsonValue<bool?>(configData, nameof(config.EnableSearchResults), config);
                     
