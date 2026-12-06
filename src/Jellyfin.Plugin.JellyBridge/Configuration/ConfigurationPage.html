@@ -834,13 +834,17 @@
                                     </select>
                                     <div class="fieldDescription" id="libraryEditorListHelp"></div>
                                 </div>
-                                <div id="libraryEditorNetworksAll" class="inputContainer" style="display: none;">
-                                    <label class="inputLabel">Networks</label>
-                                    <div class="fieldDescription"><strong>All of Seerr</strong> — no network filter, Seerr's whole list.</div>
-                                    <button is="emby-button" type="button" id="libraryEditorCustomizeNetworks" class="raised button emby-button"><span>Customize networks</span></button>
+                                <div class="checkboxContainer checkboxContainer-withDescription">
+                                    <label class="emby-checkbox-label">
+                                        <input id="libraryEditorDefault" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
+                                        <span class="checkboxLabel">Default library — titles opened from search go here</span>
+                                        <span class="checkboxOutline">
+                                            <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
+                                            <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
+                                        </span>
+                                    </label>
+                                    <div class="fieldDescription" id="libraryEditorDefaultHelp">Only one library can be the default.</div>
                                 </div>
-                                <div id="libraryEditorNetworksSlot"></div>
-                                <div id="libraryEditorNetworksWarning" class="fieldDescription cautionText" style="display: none;">⚠️ Unreleased titles aren't on a streaming service yet, so a network filter leaves this almost empty.</div>
                                 <div class="inputContainer">
                                     <label class="inputLabel" for="libraryEditorType">Type</label>
                                     <select id="libraryEditorType" is="emby-input" class="emby-input emby-select">
@@ -850,25 +854,41 @@
                                     </select>
                                     <div class="fieldDescription">Movies or Series adds the word to the name (e.g. "Popular Movies"); All removes it.</div>
                                 </div>
-                                <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
-                                <div class="inputContainer">
-                                    <input id="libraryEditorPages" type="number" is="emby-input" min="0" label="Import Pages" />
-                                    <div class="fieldDescription">Maximum number of pages (each consisting of 20 items) to import from the Jellyseerr across all filter options, e.g., media types, networks, and ratings.Enter 0 to retrieve ALL pages (try a smaller number first).</div>
-                                </div>
-                                <details id="libraryEditorMore">
-                                    <summary>More options</summary>
+                                <details id="libraryEditorManageContent">
+                                    <summary>Manage Content</summary>
                                     <br>
-                                    <div class="checkboxContainer checkboxContainer-withDescription">
-                                        <label class="emby-checkbox-label">
-                                            <input id="libraryEditorDefault" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                            <span class="checkboxLabel">Default library — titles opened from search go here</span>
-                                            <span class="checkboxOutline">
-                                                <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                                <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                            </span>
-                                        </label>
-                                        <div class="fieldDescription" id="libraryEditorDefaultHelp">Only one library can be the default.</div>
+                                    <div class="inputContainer">
+                                        <input id="libraryEditorPages" type="number" is="emby-input" min="0" label="Import Pages" />
+                                        <div class="fieldDescription">Maximum number of pages (each consisting of 20 items) to import from the Jellyseerr across all filter options, e.g., media types, networks, and ratings.Enter 0 to retrieve ALL pages (try a smaller number first).</div>
                                     </div>
+                                    <div class="inputContainer">
+                                        <input id="libraryEditorRetention" type="number" is="emby-input" min="1" label="Retention (days)" />
+                                        <div class="fieldDescription">Maximum number of days to retain items in the collection before cleanup. JellyBridge items older than this will be removed after running the import task. Leave empty to use the global Content Retention Time.</div>
+                                    </div>
+                                </details>
+                                <details id="libraryEditorFilters">
+                                    <summary>Filters</summary>
+                                    <br>
+                                    <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
+                                    <div id="libraryEditorNetworksAll" class="inputContainer" style="display: none;">
+                                        <label class="inputLabel">Networks</label>
+                                        <div class="fieldDescription"><strong>All of Seerr</strong> — no network filter, Seerr's whole list.</div>
+                                        <button is="emby-button" type="button" id="libraryEditorCustomizeNetworks" class="raised button emby-button"><span>Customize networks</span></button>
+                                    </div>
+                                    <div id="libraryEditorNetworksSlot"></div>
+                                    <div id="libraryEditorNetworksWarning" class="fieldDescription cautionText" style="display: none;">⚠️ Unreleased titles aren't on a streaming service yet, so a network filter leaves this almost empty.</div>
+                                    <div class="inputContainer">
+                                        <input id="libraryEditorMinRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating (TMDB)" />
+                                        <div class="fieldDescription">Leave empty to use the global Minimum Rating; 0 imports every rating.</div>
+                                    </div>
+                                    <div class="inputContainer">
+                                        <input id="libraryEditorMinVotes" type="number" is="emby-input" min="0" label="Minimum Votes (TMDB)" />
+                                        <div class="fieldDescription">Leave empty to use the global Minimum Votes. Top rated and New releases always use it; other lists only with a Minimum Rating.</div>
+                                    </div>
+                                </details>
+                                <details id="libraryEditorSorting">
+                                    <summary>Sorting</summary>
+                                    <br>
                                     <div class="inputContainer">
                                         <label class="inputLabel" for="libraryEditorOrder">Order in Jellyfin</label>
                                         <select id="libraryEditorOrder" is="emby-input" class="emby-input emby-select">
@@ -879,18 +899,6 @@
                                             <option value="Jellyfin">Jellyfin's own sort</option>
                                         </select>
                                         <div class="fieldDescription">Shows when the library is sorted by <i>Play count</i>. Smart puts each user's favourite genres first.</div>
-                                    </div>
-                                    <div class="inputContainer">
-                                        <input id="libraryEditorMinRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating (TMDB)" />
-                                        <div class="fieldDescription">Leave empty to use the global Minimum Rating; 0 imports every rating.</div>
-                                    </div>
-                                    <div class="inputContainer">
-                                        <input id="libraryEditorMinVotes" type="number" is="emby-input" min="0" label="Minimum Votes (TMDB)" />
-                                        <div class="fieldDescription">Leave empty to use the global Minimum Votes. Top rated and New releases always use it; other lists only with a Minimum Rating.</div>
-                                    </div>
-                                    <div class="inputContainer">
-                                        <input id="libraryEditorRetention" type="number" is="emby-input" min="1" label="Retention (days)" />
-                                        <div class="fieldDescription">Maximum number of days to retain items in the collection before cleanup. JellyBridge items older than this will be removed after running the import task. Leave empty to use the global Content Retention Time.</div>
                                     </div>
                                 </details>
                                 <div class="libraryEditorActions">
