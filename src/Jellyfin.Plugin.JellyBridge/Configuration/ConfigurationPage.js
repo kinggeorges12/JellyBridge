@@ -31,9 +31,6 @@ export default function (view) {
             // Initialize the Discover libraries cards, status strip and migration banner (5b/5d)
             initializeDiscoverLibraries(page);
             
-            // Initialize organize library settings (Automated Library Refresh)
-            initializeOrganizeLibrary(page);
-            
             // Initialize import discover content settings including network interface and sync buttons
             initializeImportContent(page);
             
@@ -394,14 +391,6 @@ function performTestConnection(page) {
         Dashboard.hideLoadingMsg();
         testButton.disabled = false;
     });
-}
-
-// ==========================================
-// ORGANIZE DISCOVER LIBRARY FUNCTIONS
-// ==========================================
-
-function initializeOrganizeLibrary(page) {
-    setInputField(page, 'ManageJellyBridgeLibrary', true);
 }
 
 // ==========================================
@@ -809,7 +798,7 @@ function renderLibrariesMigrationBanner(page) {
     }) || discoverLibrariesEntries[0];
     const defaultName = (defaultEntry && (defaultEntry.name || defaultEntry.library?.name)) || 'Discover';
 
-    let text = '⚠️ Network Folders was removed. Your titles were moved into the "' + defaultName + '" library.';
+    let text = '⚠️ Network Folders option was removed in this version. Your existing content was moved into the "' + defaultName + '" library.';
     (config.LibrariesMigrationIssues || []).forEach(function (issue) {
         text += '<br>⚠️ ' + escapeLibraryHtml(issue);
     });
@@ -1294,11 +1283,13 @@ function renderLibraryEditorFields(page) {
 
     const defaultBox = q('#libraryEditorDefault');
     const defaultHelp = q('#libraryEditorDefaultHelp');
+    const typeSelect = q('#libraryEditorType');
     defaultBox.disabled = false;
     defaultBox.checked = !!(lib.isDefault ?? false);
+    if (typeSelect) typeSelect.disabled = defaultBox.checked;
     defaultHelp.textContent = defaultBox.checked
-        ? 'This is the Search library (requires Type = All). Uncheck to disable Jellyseerr search integration.'
-        : 'Requires Type = All (Movies and Series). Checking this moves search integration to this library.';
+        ? 'This is the Search library (requires Media Type = All). Uncheck to disable Jellyseerr search integration.'
+        : 'Requires Media Type = All (Movies and Series). Checking this moves search integration to this library.';
 
     set('#libraryEditorPages', lib.pages);
     set('#libraryEditorMinRating', lib.minimumRating);
@@ -1764,8 +1755,9 @@ function initializeLibraryEditorBindings(page) {
 
     editor.querySelector('#libraryEditorDefault').addEventListener('change', function () {
         const help = editor.querySelector('#libraryEditorDefaultHelp');
+        const typeSelect = editor.querySelector('#libraryEditorType');
+        if (typeSelect) typeSelect.disabled = this.checked;
         if (this.checked) {
-            const typeSelect = editor.querySelector('#libraryEditorType');
             if (typeSelect && typeSelect.value !== 'All') {
                 typeSelect.value = 'All';
                 const nameInput = editor.querySelector('#libraryEditorName');
@@ -1781,7 +1773,7 @@ function initializeLibraryEditorBindings(page) {
         }
         if (help) {
             help.textContent = this.checked
-                ? 'This is the Search library (Type set to All). Uncheck to disable Jellyseerr search integration.'
+                ? 'This is the Search library (Media Type locked to All). Uncheck to disable Jellyseerr search integration.'
                 : 'Search integration will be off unless another library is marked as the Search library.';
         }
     });
@@ -1878,6 +1870,9 @@ function initializeImportContent(page) {
     // Populate region settings
     const regionSelect = config.Region || config.ConfigDefaults.Region;
     populateRegion(page, [{ iso_3166_1: regionSelect }], regionSelect);
+
+    // Set the default value for the Automated Library Refresh checkbox
+    setInputField(page, 'ManageJellyBridgeLibrary', true);
     
     // Load active networks from saved configuration
     // If NetworkMap is null/undefined, fall back to defaults; if it's an empty array, keep it empty

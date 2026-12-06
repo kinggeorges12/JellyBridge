@@ -730,7 +730,7 @@ public class LibraryMigrationService
                     // user to fix it by hand. Never remove the old path when adding the new one failed.
                     _logger.LogError(ex, "Repoint of Jellyfin library {LibraryName} ({OldPath} -> {NewPath}) failed.",
                         repoint.LibraryName, repoint.OldPath, repoint.NewPath);
-                    failedRepoints.Add($"Jellyfin library {repoint.LibraryName} still points at {repoint.OldPath}; add {repoint.NewPath} to it");
+                    failedRepoints.Add($"Jellyfin library {repoint.LibraryName} still points at {repoint.OldPath}; Add the location {repoint.NewPath}");
                 }
 
                 state.DoneRepoints.Add(key);
