@@ -536,7 +536,10 @@ function renderDiscoverLibraries(page) {
 
     listElement.innerHTML = '';
     discoverLibrariesEntries.forEach(function (entry) {
-        const library = entry.library || {};
+        const origKey = String(entry.name || (entry.library && entry.library.name) || '').toLowerCase();
+        const pending = pendingLibraryDrafts.get(origKey);
+        const library = pending ? pending.library : (entry.library || {});
+        const displayName = pending ? (library.name || entry.name) : (entry.name || library.name);
         const isDefault = library.isDefault ?? false;
         const isEnabled = migrated && !isDefault ? (library.isEnabled ?? true) : true;
 
@@ -545,9 +548,10 @@ function renderDiscoverLibraries(page) {
         card.setAttribute('data-library-name', entry.name || library.name || '');
 
         const tags = '<span class="libraryTag">' + escapeLibraryHtml(libraryListLabel(library.listType)) + '</span>'
-            + (isDefault ? '<span class="libraryTag libraryTagDefault">★ Default</span>' : '')
+            + (isDefault ? '<span class="libraryTag libraryTagDefault">🔍 Search</span>' : '')
+            + (pending ? '<span class="libraryTag">unsaved</span>' : '')
             // Task 7: a freshly created library keeps this tag until its first titles land (watchLibraryFilling).
-            + (fillingLibraries.has(String(entry.name || library.name || '').toLowerCase())
+            + (fillingLibraries.has(origKey)
                 ? '<span class="libraryTag libraryTagFilling">Filling…</span>'
                 : '');
 
@@ -556,7 +560,7 @@ function renderDiscoverLibraries(page) {
         const toggleDisabled = !migrated || isDefault;
         const toggleTitle = !migrated
             ? 'Libraries become editable after the one-time migration on the next restart'
-            : (isDefault ? 'The Default library is always on' : (isEnabled ? 'Turn this library off' : 'Turn this library on'));
+            : (isDefault ? 'The Search library is always on' : (isEnabled ? 'Turn this library off' : 'Turn this library on'));
 
         // 5c review fix 5: a library shows Create only when it has no Jellyfin library at all — after a rename
         // the virtual folder can briefly lack its ItemId while jellyfinLibraryName is already there.
@@ -564,12 +568,14 @@ function renderDiscoverLibraries(page) {
             ? '<button is="emby-button" type="button" class="raised button emby-button libraryCreateButton" style="min-width: auto;" title="Create this library\'s folder and Jellyfin library"><span>🏗️ Create library</span></button>'
             : '';
 
+        const summaryText = pending ? pendingLibrarySummary(library) : librarySummary(entry);
+
         card.innerHTML =
             '<div class="discoverLibraryRow">' +
                 '<div class="discoverLibraryInfo">' +
-                    '<span class="discoverLibraryName">' + escapeLibraryHtml(entry.name || library.name) + '</span>' +
+                    '<span class="discoverLibraryName">' + escapeLibraryHtml(displayName) + '</span>' +
                     tags +
-                    '<div class="discoverLibraryMeta">' + escapeLibraryHtml(librarySummary(entry)) + '</div>' +
+                    '<div class="discoverLibraryMeta">' + escapeLibraryHtml(summaryText) + '</div>' +
                 '</div>' +
                 '<label class="emby-checkbox-label">' +
                     '<input type="checkbox" class="libraryToggle"' +
@@ -847,17 +853,72 @@ const LIBRARY_TEMPLATES = {
     Popular: { label: 'Popular', desc: "What's popular on your services", order: 'Smart', networks: true },
     NewReleases: { label: 'New releases', desc: 'Latest releases, newest first', order: 'AsList', networks: true, minimumVotesFloor: 30 },
     ComingSoon: { label: 'Coming soon', desc: "Not released yet, most anticipated first", order: 'AsList', networks: true, networksWarning: true },
-    Trending: { label: 'Trending', desc: "Seerr's trending list, in Seerr's order", order: 'AsList', networks: false, noDefault: true },
+    Trending: { label: 'Trending', desc: "Seerr's trending list, in Seerr's order", order: 'AsList', networks: false },
     TopRated: { label: 'Top rated', desc: 'Highest TMDB scores, with a vote minimum', order: 'AsList', networks: true, minimumVotesFloor: 300 }
 };
 
 // The open editor: { isNew, originalName, wasDefault, entry, library } — null while closed.
 // libraryEditorOpenName is the saved card the editor sits in; libraryEditorVisible tracks whether
 // the editor DOM is shown so renderDiscoverLibraries knows when to harvest its inputs.
+// pendingLibraryDrafts holds unsaved edits across library cards so clicking between libraries never loses changes.
 let libraryEditorDraft = null;
 let libraryEditorOpenName = null;
 let libraryEditorVisible = false;
 let libraryEditorElement = null;
+const pendingLibraryDrafts = new Map();
+
+function hasPendingLibraryEdits() {
+    return pendingLibraryDrafts.size > 0 || !!(libraryEditorDraft && libraryEditorDraft.isNew);
+}
+
+function updateLibraryUnsavedBar(page) {
+    const bar = page.querySelector('#libraryUnsavedBar');
+    const countEl = page.querySelector('#libraryUnsavedCount');
+    if (!bar) return;
+    const count = pendingLibraryDrafts.size + (libraryEditorDraft && libraryEditorDraft.isNew ? 1 : 0);
+    bar.style.display = count > 0 ? 'flex' : 'none';
+    if (countEl) {
+        countEl.textContent = count === 1
+            ? '1 library has unsaved changes.'
+            : (count + ' libraries have unsaved changes.');
+    }
+}
+
+function stashCurrentLibraryDraft(page) {
+    if (!libraryEditorDraft || libraryEditorDraft.isNew) return;
+    syncLibraryEditorDraft(page);
+    const key = String(libraryEditorDraft.originalName || '').toLowerCase();
+    if (!key) return;
+    const orig = (libraryEditorDraft.entry && libraryEditorDraft.entry.library) || {};
+    const cur = libraryEditorDraft.library || {};
+    const changed = JSON.stringify({
+        name: cur.name, listType: cur.listType, libraryType: cur.libraryType,
+        isDefault: !!(cur.isDefault ?? false), order: cur.order || 'AsList',
+        markMediaPlayed: !!(cur.markMediaPlayed ?? false),
+        pages: cur.pages ?? null, minimumRating: cur.minimumRating ?? null,
+        minimumVotes: cur.minimumVotes ?? null, retentionDays: cur.retentionDays ?? null,
+        networkIds: Array.isArray(cur.networkIds) ? cur.networkIds : []
+    }) !== JSON.stringify({
+        name: orig.name, listType: orig.listType, libraryType: orig.libraryType,
+        isDefault: !!(orig.isDefault ?? false), order: orig.order || 'AsList',
+        markMediaPlayed: !!(orig.markMediaPlayed ?? false),
+        pages: orig.pages ?? null, minimumRating: orig.minimumRating ?? null,
+        minimumVotes: orig.minimumVotes ?? null, retentionDays: orig.retentionDays ?? null,
+        networkIds: Array.isArray(orig.networkIds) ? orig.networkIds : []
+    });
+    if (changed) {
+        // If this draft claimed Search, clear Search on other pending drafts so at most one holds it
+        if (cur.isDefault) {
+            pendingLibraryDrafts.forEach(function (d, k) {
+                if (k !== key && d.library) d.library.isDefault = false;
+            });
+        }
+        pendingLibraryDrafts.set(key, libraryEditorDraft);
+    } else {
+        pendingLibraryDrafts.delete(key);
+    }
+    updateLibraryUnsavedBar(page);
+}
 
 function libraryTypeSuffix(type) {
     return type === 'Movies' ? ' Movies' : (type === 'Series' ? ' Series' : '');
@@ -1092,14 +1153,27 @@ function watchLibraryFilling(page, name) {
     renderDiscoverLibraries(page);
 }
 
-// Hide the global networks picker, Discover Pages, Minimum Rating/Votes and retention on migrated
-// servers — they live in each library's editor now (the picker element itself is reused, see below).
+// Hide global settings that moved into each library's editor on migrated servers (networks, watch region,
+// Discover Pages, Minimum Rating/Votes, retention, Search Integration, Sort Order, Mark Media Played).
 function applyGlobalLibraryFieldsVisibility(page) {
     const migrated = librariesAreMigrated();
-    ['MaxDiscoverPagesContainer', 'MinimumRatingContainer', 'MinimumVotesContainer', 'MaxRetentionDaysContainer'].forEach(function (id) {
+    [
+        'MaxDiscoverPagesContainer', 'MinimumRatingContainer', 'MinimumVotesContainer',
+        'MaxRetentionDaysContainer', 'EnableSearchResultsContainer',
+        'SortOrderContainer', 'MarkMediaPlayedContainer'
+    ].forEach(function (id) {
         const element = page.querySelector('#' + id);
         if (element) element.style.display = migrated ? 'none' : '';
     });
+    const regionSlot = page.querySelector('#globalRegionSlot');
+    const regionContainer = page.querySelector('#regionContainer');
+    const editorRegionSlot = page.querySelector('#libraryEditorRegionSlot');
+    if (regionSlot && regionContainer && editorRegionSlot) {
+        regionSlot.style.display = migrated ? 'none' : '';
+        if (!editorRegionSlot.contains(regionContainer) && regionContainer.parentElement !== regionSlot) {
+            regionSlot.appendChild(regionContainer);
+        }
+    }
     const slot = page.querySelector('#globalNetworksSlot');
     const container = page.querySelector('#networkServicesContainer');
     const editorSlot = page.querySelector('#libraryEditorNetworksSlot');
@@ -1114,6 +1188,9 @@ function returnNetworksToGlobal(page) {
     const slot = page.querySelector('#globalNetworksSlot');
     const container = page.querySelector('#networkServicesContainer');
     if (slot && container && container.parentElement !== slot) slot.appendChild(container);
+    const regionSlot = page.querySelector('#globalRegionSlot');
+    const regionContainer = page.querySelector('#regionContainer');
+    if (regionSlot && regionContainer && regionContainer.parentElement !== regionSlot) regionSlot.appendChild(regionContainer);
 }
 
 // One networks picker, moved (not duplicated) into the open editor.
@@ -1177,6 +1254,8 @@ function syncLibraryEditorDraft(page) {
     lib.libraryType = q('#libraryEditorType').value;
     lib.isDefault = q('#libraryEditorDefault').checked;
     lib.order = q('#libraryEditorOrder').value;
+    const markPlayedEl = q('#libraryEditorMarkPlayed');
+    lib.markMediaPlayed = markPlayedEl ? markPlayedEl.checked : false;
     lib.pages = q('#libraryEditorPages').value.trim() === '' ? null : parseInt(q('#libraryEditorPages').value);
     lib.minimumRating = q('#libraryEditorMinRating').value.trim() === '' ? null : parseFloat(q('#libraryEditorMinRating').value);
     lib.minimumVotes = q('#libraryEditorMinVotes').value.trim() === '' ? null : parseInt(q('#libraryEditorMinVotes').value);
@@ -1210,25 +1289,16 @@ function renderLibraryEditorFields(page) {
     q('#libraryEditorListHelp').textContent = template.desc + '. Changing the list keeps the name and folder; the next sync replaces the content and removes the old list\'s titles right away.';
     q('#libraryEditorType').value = lib.libraryType || 'All';
     q('#libraryEditorOrder').value = lib.order || 'AsList';
+    const markPlayedEl = q('#libraryEditorMarkPlayed');
+    if (markPlayedEl) markPlayedEl.checked = !!(lib.markMediaPlayed ?? config.MarkMediaPlayed ?? false);
 
     const defaultBox = q('#libraryEditorDefault');
     const defaultHelp = q('#libraryEditorDefaultHelp');
-    if (draft.wasDefault) {
-        defaultBox.checked = true;
-        defaultBox.disabled = true;
-        defaultHelp.textContent = 'To change the Default library, tick Default on another library.';
-    } else if (lib.listType === 'Trending') {
-        lib.isDefault = false;
-        defaultBox.checked = false;
-        defaultBox.disabled = true;
-        defaultHelp.textContent = "Trending can't be the default: search results aren't on its list.";
-    } else {
-        defaultBox.disabled = false;
-        defaultBox.checked = (lib.isDefault ?? false);
-        defaultHelp.textContent = defaultBox.checked
-            ? 'You are making this the Default library; the current one gives the flag up when you save.'
-            : 'Only one library can be the default.';
-    }
+    defaultBox.disabled = false;
+    defaultBox.checked = !!(lib.isDefault ?? false);
+    defaultHelp.textContent = defaultBox.checked
+        ? 'This is the Search library (requires Type = All). Uncheck to disable Jellyseerr search integration.'
+        : 'Requires Type = All (Movies and Series). Checking this moves search integration to this library.';
 
     set('#libraryEditorPages', lib.pages);
     set('#libraryEditorMinRating', lib.minimumRating);
@@ -1246,18 +1316,30 @@ function renderLibraryEditorFields(page) {
     });
 
     const editorSlot = q('#libraryEditorNetworksSlot');
+    const editorRegionSlot = q('#libraryEditorRegionSlot');
+    const regionContainer = page.querySelector('#regionContainer');
+    const resetRow = q('#libraryEditorNetworksResetRow');
     const allOfSeerr = q('#libraryEditorNetworksAll');
     if (template.networks) {
         // Task 10: no networks = "All of Seerr" + a Customize networks button; the picker stays collapsed until
-        // clicked. A library that already has networks shows the picker open, with its list.
+        // clicked. A library that already has networks shows the picker open, with its list and a Reset button.
         const hasNetworks = Array.isArray(lib.networkIds) && lib.networkIds.length > 0;
         const pickerOpen = hasNetworks || !!draft.networksCustomize;
         editorSlot.style.display = pickerOpen ? '' : 'none';
+        if (resetRow) resetRow.style.display = pickerOpen ? '' : 'none';
         if (allOfSeerr) allOfSeerr.style.display = pickerOpen ? 'none' : '';
+        if (editorRegionSlot && regionContainer) {
+            editorRegionSlot.style.display = pickerOpen ? '' : 'none';
+            if (pickerOpen && regionContainer.parentElement !== editorRegionSlot) {
+                editorRegionSlot.appendChild(regionContainer);
+            }
+        }
         editorSlot.appendChild(page.querySelector('#networkServicesContainer'));
         populateNetworksForLibrary(page, lib.networkIds);
     } else {
         editorSlot.style.display = 'none';
+        if (resetRow) resetRow.style.display = 'none';
+        if (editorRegionSlot) editorRegionSlot.style.display = 'none';
         if (allOfSeerr) allOfSeerr.style.display = 'none';
         returnNetworksToGlobal(page); // Trending never gets networks
     }
@@ -1268,12 +1350,15 @@ function renderLibraryEditorFields(page) {
     q('#libraryEditorSync').title = draft.isNew ? 'Save the library first' : 'Sync only this library now';
     const deleteButton = q('#libraryEditorDelete');
     deleteButton.style.display = draft.isNew ? 'none' : '';
-    // 5c review fix 7: Delete on the ★ Default library is blocked by the server — disable it here with the hint.
-    const isDefaultLibrary = draft.wasDefault || !!(lib.isDefault ?? false);
-    deleteButton.disabled = !draft.isNew && isDefaultLibrary;
-    deleteButton.title = isDefaultLibrary ? 'Tick Default on another library first' : 'Delete this library';
+    const isLastLibrary = discoverLibrariesEntries.length <= 1;
+    deleteButton.disabled = !draft.isNew && isLastLibrary;
+    deleteButton.title = isLastLibrary ? 'At least one library must remain' : 'Delete this library';
     const saveLabel = q('#libraryEditorSave').querySelector('span');
-    if (saveLabel) saveLabel.textContent = draft.isNew ? '💾 Add library' : '💾 Save library';
+    if (saveLabel) {
+        saveLabel.textContent = draft.isNew
+            ? '💾 Add library'
+            : (pendingLibraryDrafts.size > 0 ? '💾 Save all changes' : '💾 Save library');
+    }
 }
 
 // Put the editor div where it belongs: inside the open card (or the unsaved draft's card), else parked hidden in its host.
@@ -1300,9 +1385,12 @@ function attachLibraryEditor(page) {
     renderLibraryEditorFields(page);
 }
 
-function closeLibraryEditor(page) {
+function closeLibraryEditor(page, discard) {
     const wasNew = libraryEditorDraft && libraryEditorDraft.isNew;
     const openName = libraryEditorOpenName;
+    if (!discard && libraryEditorDraft && !libraryEditorDraft.isNew) {
+        stashCurrentLibraryDraft(page);
+    }
     libraryEditorDraft = null;
     libraryEditorOpenName = null;
     libraryEditorVisible = false;
@@ -1312,10 +1400,12 @@ function closeLibraryEditor(page) {
     const card = openName ? libraryEditorCard(page, openName) : null;
     if (card) card.classList.remove('open');
     attachLibraryEditor(page);
-    if (wasNew) renderDiscoverLibraries(page); // drop the unsaved card
+    updateLibraryUnsavedBar(page);
+    if (wasNew || pendingLibraryDrafts.size > 0) renderDiscoverLibraries(page);
 }
 
 // Gear click: one editor at a time; clicking the open card's gear closes it.
+// Switching between libraries stashes unsaved changes in pendingLibraryDrafts instead of losing them.
 function openLibraryEditorFor(page, name) {
     const key = String(name || '').toLowerCase();
     if (libraryEditorDraft && libraryEditorOpenName && libraryEditorOpenName.toLowerCase() === key) {
@@ -1327,7 +1417,8 @@ function openLibraryEditorFor(page, name) {
     });
     if (!entry) return;
     closeLibraryEditor(page);
-    libraryEditorDraft = {
+    const stashed = pendingLibraryDrafts.get(key);
+    libraryEditorDraft = stashed || {
         isNew: false,
         originalName: entry.name || entry.library?.name,
         wasDefault: !!(entry.library && (entry.library.isDefault ?? false)),
@@ -1419,46 +1510,72 @@ function saveEditorNetworkMapUnion(page) {
 // picker are merged into the global NetworkMap FIRST, because the sync inside the POST resolves networkIds
 // against it.
 function saveLibraryEditor(page) {
-    if (!libraryEditorDraft) return;
-    syncLibraryEditorDraft(page);
-    const draft = libraryEditorDraft;
-    const lib = draft.library;
-    if (!lib.name) {
-        DisplayMessage('❌ Every library needs a name.');
-        return;
+    if (libraryEditorDraft) {
+        syncLibraryEditorDraft(page);
+        if (!libraryEditorDraft.isNew) {
+            stashCurrentLibraryDraft(page);
+        }
     }
-    const edited = {
-        name: lib.name,
-        listType: lib.listType,
-        libraryType: lib.libraryType,
-        networkIds: Array.isArray(lib.networkIds) ? lib.networkIds.slice() : [],
-        isDefault: lib.isDefault ?? false,
-        isEnabled: (lib.isDefault ?? false) ? true : (lib.isEnabled ?? true),
-        pages: lib.pages ?? null,
-        minimumRating: lib.minimumRating ?? null,
-        minimumVotes: lib.minimumVotes ?? null,
-        retentionDays: lib.retentionDays ?? null,
-        order: lib.order ?? 'AsList'
-    };
-    const nameChanged = !draft.isNew && lib.name.toLowerCase() !== String(draft.originalName).toLowerCase();
+    if (!libraryEditorDraft && pendingLibraryDrafts.size === 0) return;
 
-    // 5c review fix 3: moving the ★ Default must never post a list without one — the edited library carries
-    // isDefault: true and every other entry gives the flag up (the old loop cleared it on all entries).
+    const newDraft = (libraryEditorDraft && libraryEditorDraft.isNew) ? libraryEditorDraft : null;
+    const allDrafts = Array.from(pendingLibraryDrafts.values());
+    if (newDraft) allDrafts.push(newDraft);
+
+    for (const d of allDrafts) {
+        if (!d.library || !d.library.name) {
+            DisplayMessage('❌ Every library needs a name.');
+            return;
+        }
+        if ((d.library.isDefault ?? false) && (d.library.libraryType || 'All') !== 'All') {
+            DisplayMessage('❌ The Search library ("' + d.library.name + '") must have Type = All (Movies and Series).');
+            return;
+        }
+    }
+
+    // Identify which library (if any) newly claimed Search in this batch
+    const claimedSearchDraft = allDrafts.find(function (d) { return !!(d.library && d.library.isDefault); });
+    const claimedSearchKey = claimedSearchDraft
+        ? (claimedSearchDraft.isNew ? '__new__' : String(claimedSearchDraft.originalName || '').toLowerCase())
+        : null;
+
+    const toPayload = function (lib) {
+        return {
+            name: lib.name,
+            listType: lib.listType,
+            libraryType: lib.libraryType,
+            networkIds: Array.isArray(lib.networkIds) ? lib.networkIds.slice() : [],
+            isDefault: !!(lib.isDefault ?? false),
+            isEnabled: (lib.isDefault ?? false) ? true : (lib.isEnabled ?? true),
+            pages: lib.pages ?? null,
+            minimumRating: lib.minimumRating ?? null,
+            minimumVotes: lib.minimumVotes ?? null,
+            retentionDays: lib.retentionDays ?? null,
+            order: lib.order ?? 'AsList',
+            markMediaPlayed: !!(lib.markMediaPlayed ?? false)
+        };
+    };
+
     const list = discoverLibrariesEntries.map(function (entry) {
+        const key = String(entry.name || (entry.library && entry.library.name) || '').toLowerCase();
         let out = JSON.parse(JSON.stringify(entry.library || {}));
-        if (!draft.isNew && String(entry.name || '').toLowerCase() === String(draft.originalName).toLowerCase()) {
+        const d = pendingLibraryDrafts.get(key);
+        if (d) {
+            const edited = toPayload(d.library);
+            const nameChanged = d.library.name.toLowerCase() !== key;
             out = Object.assign(out, edited);
-            if (nameChanged) out.renamedFrom = entry.name; // transient: the server turns it into the move + re-create
-            if (edited.isDefault) out.isDefault = true;
-        } else if (edited.isDefault) {
+            if (nameChanged) out.renamedFrom = entry.name;
+        } else if (claimedSearchKey !== null) {
             out.isDefault = false;
         }
         return out;
     });
-    if (draft.isNew) list.push(edited);
+    if (newDraft) list.push(toPayload(newDraft.library));
 
     const saveButton = page.querySelector('#libraryEditorSave');
+    const saveAllButton = page.querySelector('#saveAllLibrariesButton');
     if (saveButton) saveButton.disabled = true;
+    if (saveAllButton) saveAllButton.disabled = true;
     Dashboard.showLoadingMsg();
     clearLibraryResult();
     startSyncWaitNotice(page); // task 7: the save waits on the sync lock
@@ -1467,22 +1584,22 @@ function saveLibraryEditor(page) {
         return postLibrariesList(list);
     }).then(function (result) {
         const shown = librarySaveResultLine(result, 'Libraries saved.');
-        closeLibraryEditor(page);
+        pendingLibraryDrafts.clear();
+        closeLibraryEditor(page, true);
         return loadDiscoverLibraries(page).then(function () {
-            // Task 7: a newly created library fills itself server-side; the card shows \"Filling…\" meanwhile.
-            if (draft.isNew) watchLibraryFilling(page, lib.name);
+            if (newDraft) watchLibraryFilling(page, newDraft.library.name);
             showLibraryResult(shown.line, shown.details, shown.error);
         });
     }).catch(function (error) {
-        // 5c review fix 3: after any save error the cards go back to the stored list (discoverLibrariesEntries)
-        // instead of keeping the draft's stale ★ Default ticks.
-        return handleLibraryError(error, 'save the library \"' + lib.name + '\"').then(function () {
+        const label = newDraft ? newDraft.library.name : (libraryEditorDraft ? libraryEditorDraft.library.name : 'libraries');
+        return handleLibraryError(error, 'save "' + label + '"').then(function () {
             renderDiscoverLibraries(page);
         });
     }).finally(function () {
         stopSyncWaitNotice(page);
         Dashboard.hideLoadingMsg();
         if (saveButton) saveButton.disabled = false;
+        if (saveAllButton) saveAllButton.disabled = false;
     });
 }
 
@@ -1619,12 +1736,7 @@ function initializeLibraryEditorBindings(page) {
 
     editor.querySelector('#libraryEditorList').addEventListener('change', function () {
         if (!libraryEditorDraft) return;
-        const defaultBox = editor.querySelector('#libraryEditorDefault');
-        if (this.value === 'Trending' && defaultBox.checked) {
-            DisplayMessage('The Default library cannot use the Trending list. Make another library the default first.');
-            this.value = libraryEditorDraft.library.listType;
-            return;
-        }
+        syncLibraryEditorDraft(page);
         libraryEditorDraft.library.listType = this.value;
         if (this.value === 'Trending') libraryEditorDraft.library.networkIds = [];
         const template = LIBRARY_TEMPLATES[this.value];
@@ -1638,6 +1750,13 @@ function initializeLibraryEditorBindings(page) {
         nameInput.value = withTypeSuffix(nameInput.value, this.value);
         libraryEditorDraft.library.libraryType = this.value;
         libraryEditorDraft.library.name = nameInput.value.trim();
+        const defaultBox = editor.querySelector('#libraryEditorDefault');
+        if (this.value !== 'All' && defaultBox && defaultBox.checked) {
+            defaultBox.checked = false;
+            libraryEditorDraft.library.isDefault = false;
+            const help = editor.querySelector('#libraryEditorDefaultHelp');
+            if (help) help.textContent = 'Search unchecked: Search library requires Type = All (Movies and Series).';
+        }
         const hint = editor.querySelector('#libraryEditorFolderHint');
         if (hint) hint.textContent = sanitizeFolderName(nameInput.value) || '…';
         updateLibraryEditorRecreateWarning(page);
@@ -1645,10 +1764,25 @@ function initializeLibraryEditorBindings(page) {
 
     editor.querySelector('#libraryEditorDefault').addEventListener('change', function () {
         const help = editor.querySelector('#libraryEditorDefaultHelp');
+        if (this.checked) {
+            const typeSelect = editor.querySelector('#libraryEditorType');
+            if (typeSelect && typeSelect.value !== 'All') {
+                typeSelect.value = 'All';
+                const nameInput = editor.querySelector('#libraryEditorName');
+                nameInput.value = withTypeSuffix(nameInput.value, 'All');
+                if (libraryEditorDraft) {
+                    libraryEditorDraft.library.libraryType = 'All';
+                    libraryEditorDraft.library.name = nameInput.value.trim();
+                }
+                const hint = editor.querySelector('#libraryEditorFolderHint');
+                if (hint) hint.textContent = sanitizeFolderName(nameInput.value) || '…';
+                updateLibraryEditorRecreateWarning(page);
+            }
+        }
         if (help) {
             help.textContent = this.checked
-                ? 'You are making this the Default library; the current one gives the flag up when you save.'
-                : 'Only one library can be the default.';
+                ? 'This is the Search library (Type set to All). Uncheck to disable Jellyseerr search integration.'
+                : 'Search integration will be off unless another library is marked as the Search library.';
         }
     });
 
@@ -1663,6 +1797,49 @@ function initializeLibraryEditorBindings(page) {
         syncLibraryEditorDraft(page);
         libraryEditorDraft.networksCustomize = true;
         renderLibraryEditorFields(page);
+    });
+
+    const resetNetworksBtn = editor.querySelector('#libraryEditorResetNetworks');
+    if (resetNetworksBtn) {
+        resetNetworksBtn.addEventListener('click', function () {
+            if (!libraryEditorDraft) return;
+            syncLibraryEditorDraft(page);
+            libraryEditorDraft.library.networkIds = [];
+            libraryEditorDraft.networksCustomize = false;
+            renderLibraryEditorFields(page);
+        });
+    }
+
+    const saveAllBtn = page.querySelector('#saveAllLibrariesButton');
+    if (saveAllBtn) saveAllBtn.addEventListener('click', function () { saveLibraryEditor(page); });
+    const discardAllBtn = page.querySelector('#discardAllLibrariesButton');
+    if (discardAllBtn) {
+        discardAllBtn.addEventListener('click', function () {
+            pendingLibraryDrafts.clear();
+            closeLibraryEditor(page, true);
+            renderDiscoverLibraries(page);
+        });
+    }
+
+    // Warn before leaving the plugin page with unsaved library edits
+    window.addEventListener('beforeunload', function (event) {
+        if (libraryEditorVisible && libraryEditorDraft && !libraryEditorDraft.isNew) {
+            stashCurrentLibraryDraft(page);
+        }
+        if (hasPendingLibraryEdits()) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
+    page.addEventListener('viewbeforehide', function () {
+        if (libraryEditorVisible && libraryEditorDraft && !libraryEditorDraft.isNew) {
+            stashCurrentLibraryDraft(page);
+        }
+        if (hasPendingLibraryEdits() && window.confirm('You have unsaved Discover library changes. Click OK to save them before leaving, or Cancel to discard.')) {
+            saveLibraryEditor(page);
+        } else {
+            pendingLibraryDrafts.clear();
+        }
     });
 
     editor.querySelector('#libraryEditorSave').addEventListener('click', function () { saveLibraryEditor(page); });

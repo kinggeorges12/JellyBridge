@@ -187,8 +187,12 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     }
                 }
 
-                // Decision 7: the Default library is always on — force it, whatever the client posted.
-                libraries!.First(l => l.DefaultOrDefault).IsEnabled = true;
+                // The Search library (if one is chosen) must stay enabled so opened titles remain visible.
+                var searchLibrary = libraries!.FirstOrDefault(l => l.DefaultOrDefault);
+                if (searchLibrary != null)
+                {
+                    searchLibrary.IsEnabled = true;
+                }
 
                 foreach (var library in libraries!)
                 {
@@ -434,9 +438,10 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     return NotFound(new { success = false, message = $"No Discover library named '{name}'." });
                 }
 
-                if (library.DefaultOrDefault)
+                var remaining = DiscoverLibraries.GetAll().Count;
+                if (remaining <= 1)
                 {
-                    return BadRequest(new { success = false, message = "The Default library cannot be deleted. Tick Default on another library first." });
+                    return BadRequest(new { success = false, message = "At least one Discover library must remain." });
                 }
 
                 var root = DiscoverLibraries.GetRootDirectory();
@@ -571,14 +576,15 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
             }
 
             var defaults = libraries.Count(l => l.DefaultOrDefault);
-            if (defaults != 1)
+            if (defaults > 1)
             {
-                return $"Exactly one library must be the Default library (found {defaults}).";
+                return $"At most one library can be the Search library (found {defaults}).";
             }
 
-            if (libraries.First(l => l.DefaultOrDefault).ListType == DiscoverListType.Trending)
+            var searchLibrary = libraries.FirstOrDefault(l => l.DefaultOrDefault);
+            if (searchLibrary != null && searchLibrary.LibraryType != DiscoverLibraryType.All)
             {
-                return "The Default library cannot use the Trending list.";
+                return $"The Search library (\"{searchLibrary.Name}\") must have Type = All (Movies and Series).";
             }
 
             var trendingWithNetworks = libraries.FirstOrDefault(l => l.ListType == DiscoverListType.Trending && l.NetworkIds.Count > 0);

@@ -87,6 +87,7 @@ public static class LibraryScope
             nameof(PluginConfiguration.MinimumRating) => (object?)library.MinimumRating,
             nameof(PluginConfiguration.MinimumVotes) => (object?)library.MinimumVotes,
             nameof(PluginConfiguration.MaxRetentionDays) => (object?)library.RetentionDays,
+            nameof(PluginConfiguration.MarkMediaPlayed) => (object?)library.MarkMediaPlayed,
             nameof(PluginConfiguration.NetworkMap) => GetNetworks(),
 
             // SortOrder is deliberately not overridden: task 2c reads the library's Order itself. Returning the

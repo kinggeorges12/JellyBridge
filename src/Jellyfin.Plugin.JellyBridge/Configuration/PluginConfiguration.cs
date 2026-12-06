@@ -95,7 +95,7 @@ public class PluginConfiguration : BasePluginConfiguration
         // Sort Discover Content
         { nameof(EnableAutomatedSortTask), false },
         { nameof(SortTaskIntervalHours), 5.0 },
-        { nameof(SortOrder), SortOrderOptions.Random },
+        { nameof(SortOrder), SortOrderOptions.None },
         { nameof(MarkMediaPlayed), false },
         { nameof(EnableSortLibraryRefresh), false },
 
