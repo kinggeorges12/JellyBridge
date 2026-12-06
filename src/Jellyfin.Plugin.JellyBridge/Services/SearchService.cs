@@ -82,8 +82,14 @@ public class SearchService
     {
         get
         {
-            // Network Folders used to disable search (search-added titles had no network folder); the
-            // libraries are flat now, so the setting alone decides.
+            // On migrated servers, the chosen Search library (IsDefault) IS the search integration toggle:
+            // picking a library enables search; clearing it disables search.
+            var config = Plugin.GetConfiguration();
+            if ((config.LibrariesMigrationVersion ?? 0) >= 1)
+            {
+                return DiscoverLibraries.GetDefault() != null;
+            }
+
             return Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.EnableSearchResults));
         }
     }

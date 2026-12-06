@@ -476,7 +476,7 @@
                     bottom: 0;
                 }
 
-                /* Discover Libraries status strip and cards (task 5b) */
+                /* Discover libraries status strip and cards (task 5b) */
                 .libraryStatusStrip {
                     display: flex;
                     flex-wrap: wrap;
@@ -828,7 +828,7 @@
                                             <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
                                         </span>
                                     </label>
-                                    <div class="fieldDescription" id="libraryEditorDefaultHelp">Only one library can be the default.</div>
+                                    <div class="fieldDescription" id="libraryEditorDefaultHelp">Requires Media Type = All (Movies and Series). Uncheck to disable Jellyseerr search integration.</div>
                                 </div>
                                 <div class="inputContainer" data-depends-off="libraryEditorDefault">
                                     <label class="inputLabel" for="libraryEditorType">Media Type</label>
@@ -837,12 +837,13 @@
                                         <option value="Movies">Movies</option>
                                         <option value="Series">Series</option>
                                     </select>
-                                    <div class="fieldDescription">Select the media type for this library. <i>Note: Search libraries must include both Movies or Series.</i></div>
+                                    <div class="fieldDescription">Select the media type for this library. <i>Note: Search libraries must include both Movies and Series.</i></div>
                                 </div>
                                 <div class="inputContainer">
                                     <input is="emby-input" type="text" id="libraryEditorName" label="Library Name" />
                                     <div class="fieldDescription">Creates a folder <code id="libraryEditorFolderHint"></code> in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> and a corresponding Jellyfin library with the same name.</div>
                                 </div>
+                                <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
                                 <div class="inputContainer">
                                     <label class="inputLabel" for="libraryEditorList">Jellyseerr List</label>
                                     <select id="libraryEditorList" is="emby-input" class="emby-input emby-select">
@@ -859,7 +860,7 @@
                                     <br>
                                     <div class="inputContainer">
                                         <input id="libraryEditorPages" type="number" is="emby-input" min="0" label="Import Pages" />
-                                        <div class="fieldDescription">Maximum number of pages (each consisting of 20 items) to import from the Jellyseerr across all filter options, e.g., media types, networks, and ratings.Enter 0 to retrieve ALL pages (try a smaller number first).</div>
+                                        <div class="fieldDescription">Maximum number of pages (each consisting of 20 items) to import from Jellyseerr across all filter options, e.g., media types, networks, and ratings. Enter 0 to retrieve ALL pages (try a smaller number first).</div>
                                     </div>
                                     <div class="inputContainer">
                                         <input id="libraryEditorRetention" type="number" is="emby-input" min="1" label="Retention (days)" />
@@ -869,13 +870,17 @@
                                 <details id="libraryEditorFilters">
                                     <summary>Filters</summary>
                                     <br>
-                                    <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
+                                    <div id="libraryEditorRegionSlot"></div>
                                     <div id="libraryEditorNetworksAll" class="inputContainer" style="display: none;">
                                         <label class="inputLabel">Networks</label>
                                         <div class="fieldDescription"><strong>All of Seerr</strong> — no network filter, Seerr's whole list.</div>
                                         <button is="emby-button" type="button" id="libraryEditorCustomizeNetworks" class="raised button emby-button"><span>Customize networks</span></button>
                                     </div>
-                                    <div id="libraryEditorNetworksSlot"></div>
+                                    <div id="libraryEditorNetworksSlot">
+                                        <div id="libraryEditorNetworksResetRow" style="display: none; margin-bottom: 8px;">
+                                            <button is="emby-button" type="button" id="libraryEditorResetNetworks" class="raised button emby-button"><span>↩️ Use all of Seerr (reset networks)</span></button>
+                                        </div>
+                                    </div>
                                     <div id="libraryEditorNetworksWarning" class="fieldDescription cautionText" style="display: none;">⚠️ Unreleased titles aren't on a streaming service yet, so a network filter leaves this almost empty.</div>
                                     <div class="inputContainer">
                                         <input id="libraryEditorMinRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating (TMDB)" />
@@ -899,6 +904,17 @@
                                             <option value="Jellyfin">Jellyfin's own sort</option>
                                         </select>
                                         <div class="fieldDescription">Shows when the library is sorted by <i>Play count</i>. Smart puts each user's favourite genres first.</div>
+                                    </div>
+                                    <div class="checkboxContainer checkboxContainer-withDescription">
+                                        <label class="emby-checkbox-label">
+                                            <input id="libraryEditorMarkPlayed" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
+                                            <span class="checkboxLabel">Mark Media Played</span>
+                                            <span class="checkboxOutline">
+                                                <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
+                                                <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
+                                            </span>
+                                        </label>
+                                        <div class="fieldDescription">Marks placeholder items in this library as played (🔵✓ badge) when sorting.</div>
                                     </div>
                                 </details>
                                 <div class="libraryEditorActions">
@@ -939,6 +955,11 @@
                                 <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="TopRated"><span>🏆 Top rated</span><small>Highest TMDB scores, with a vote minimum</small></button>
                             </div>
                             <button is="emby-button" type="button" id="libraryTemplatePickerCancel" class="raised button emby-button"><span>Cancel</span></button>
+                        </div>
+                        <div id="libraryUnsavedBar" class="fieldDescription cautionText" style="display: none; align-items: center; gap: 10px; margin: 10px 0;">
+                            <span id="libraryUnsavedCount">You have unsaved library changes.</span>
+                            <button is="emby-button" type="button" id="saveAllLibrariesButton" class="raised button-submit emby-button"><span>💾 Save all changes</span></button>
+                            <button is="emby-button" type="button" id="discardAllLibrariesButton" class="raised button emby-button"><span>Discard</span></button>
                         </div>
                         <button is="emby-button" type="button" id="addLibraryButton" class="raised button block emby-button"><span>➕ Add library</span></button>
                     </div>
@@ -1043,9 +1064,10 @@
                                     <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
                                 </span>
                             </label>
-                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the <span class="link" data-target-page="discoverLibraryList">Default Library</span>.</div>
+                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the <span class="link" data-target-page="discoverLibraryList">Search Library</span>.</div>
                         </div>
 
+                        <div id="globalRegionSlot">
                         <div class="inputContainer" id="regionContainer">
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <div style="flex: 1;">
@@ -1059,6 +1081,7 @@
                                 </button>
                             </div>
                             <div class="fieldDescription">Select your watch region for networks. Click <span class="link" data-target-page="refreshWatchRegions">🔄</span> to load watch regions from Jellyseerr. This determines which watch providers are displayed for movies and series in the available networks list.</div>
+                        </div>
                         </div>
 
                         <div id="globalNetworksSlot"></div>
@@ -1360,7 +1383,7 @@
                             <div class="fieldDescription">Defines how often to run the sort task, allowing partial hours, e.g., 1.5. Set to 0 to disable automatic sort randomization. <i>Note: Jellyfin delays scheduled tasks for exactly one hour after first-time install and some version upgrades of the plugin.</i></div>
                         </div>
 
-                        <div class="inputContainer">
+                        <div class="inputContainer" id="SortOrderContainer">
                             <label class="inputLabel" for="selectSortOrder">Sort Order</label>
                             <select id="selectSortOrder" is="emby-input" class="emby-input emby-select">
                                 <!-- Options will be populated dynamically from enum -->
@@ -1368,7 +1391,7 @@
                             <div class="fieldDescription">Selects the algorithm used to sort JellyBridge library content. <i>None</i>: sets play counts to zero. <i>Random</i>: randomizes play counts. <i>Smart</i>: (semi-)intelligent sorting based on genres in each user's library. <i>Smartish</i>: smart sort with a little randomness.</div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
+                        <div class="checkboxContainer checkboxContainer-withDescription" id="MarkMediaPlayedContainer">
                             <label class="emby-checkbox-label">
                                 <input id="MarkMediaPlayed" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
                                 <span class="checkboxLabel">Mark Media Played</span>

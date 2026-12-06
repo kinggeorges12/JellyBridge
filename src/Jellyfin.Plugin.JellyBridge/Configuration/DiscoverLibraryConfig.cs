@@ -103,7 +103,9 @@ public class DiscoverLibraryConfig
     public DiscoverLibraryType LibraryType { get; set; } = DiscoverLibraryType.All;
 
     /// <summary>
-    /// Gets or sets whether this is the default library: titles opened from search go here, and it can't be deleted.
+    /// Gets or sets whether this library is the Search library: titles opened from Jellyseerr search land here.
+    /// At most one library has this set (0 = search integration off); when set, <see cref="LibraryType"/> must be
+    /// <see cref="DiscoverLibraryType.All"/>.
     /// </summary>
     [JsonPropertyName("isDefault")]
     public bool? IsDefault { get; set; }
@@ -143,6 +145,13 @@ public class DiscoverLibraryConfig
     /// </summary>
     [JsonPropertyName("order")]
     public DiscoverLibraryOrder? Order { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether sorting marks placeholder media as played in this library; null falls back to the
+    /// global <see cref="PluginConfiguration.MarkMediaPlayed"/> setting (false by default).
+    /// </summary>
+    [JsonPropertyName("markMediaPlayed")]
+    public bool? MarkMediaPlayed { get; set; }
 
     /// <summary>
     /// Gets or sets the list this library last synced against. Decision 9: when <see cref="ListType"/> changes,
@@ -383,7 +392,8 @@ public class DiscoverLibraryConfig
             MinimumRating = MinimumRating,
             MinimumVotes = MinimumVotes,
             RetentionDays = RetentionDays,
-            Order = Order
+            Order = Order,
+            MarkMediaPlayed = MarkMediaPlayed
         };
     }
 }

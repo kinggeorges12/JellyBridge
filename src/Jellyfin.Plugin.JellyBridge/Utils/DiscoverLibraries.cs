@@ -81,11 +81,11 @@ public static class DiscoverLibraries
     }
 
     /// <summary>
-    /// Gets the default library: titles opened from search land here and it can't be deleted. The stored flag wins;
-    /// when none or several libraries claim it, the first library is the default (the odd case is logged once). Null
-    /// only when no libraries are configured at all.
+    /// Gets the Search library (stored as <see cref="DiscoverLibraryConfig.IsDefault"/>): titles opened from
+    /// Jellyseerr search land here. Returns null when no library is marked (meaning search integration is off on
+    /// migrated servers).
     /// </summary>
-    /// <returns>The default library, or null when no libraries are configured.</returns>
+    /// <returns>The Search library, or null when none is configured.</returns>
     public static DiscoverLibraryConfig? GetDefault()
     {
         var libraries = GetAll();
@@ -100,11 +100,13 @@ public static class DiscoverLibraries
             return flagged[0];
         }
 
-        LogOnce(flagged.Count > 1 ? "MultipleDefaultLibraries" : "NoDefaultLibrary", LogLevel.Warning,
-            flagged.Count > 1
-                ? "Several Discover libraries are marked default; using the first one."
-                : "No Discover library is marked default; using the first one.");
-        return libraries[0];
+        if (flagged.Count > 1)
+        {
+            LogOnce("MultipleDefaultLibraries", LogLevel.Warning, "Several Discover libraries are marked as the Search library; using the first one.");
+            return flagged[0];
+        }
+
+        return null;
     }
 
     /// <summary>

@@ -159,10 +159,12 @@ public class LibraryMigrationService
         var minimumRating = Plugin.GetConfigOrDefault<double>(nameof(PluginConfiguration.MinimumRating), config);
         var minimumVotes = Plugin.GetConfigOrDefault<int>(nameof(PluginConfiguration.MinimumVotes), config);
         var retentionDays = Plugin.GetConfigOrDefault<int>(nameof(PluginConfiguration.MaxRetentionDays), config);
+        var markMediaPlayed = Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.MarkMediaPlayed), config);
+        var enableSearch = Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.EnableSearchResults), config);
 
         var libraries = new List<DiscoverLibraryConfig>();
 
-        DiscoverLibraryConfig AddLibrary(string name, DiscoverLibraryType type, bool isDefault)
+        DiscoverLibraryConfig AddLibrary(string name, DiscoverLibraryType type, bool isDefault, List<int>? customNetworkIds = null)
         {
             var library = new DiscoverLibraryConfig
             {
@@ -171,12 +173,13 @@ public class LibraryMigrationService
                 LibraryType = type,
                 IsDefault = isDefault,
                 IsEnabled = true,
-                NetworkIds = networkIds,
+                NetworkIds = customNetworkIds ?? networkIds.ToList(),
                 Pages = pages,
                 MinimumRating = minimumRating,
                 MinimumVotes = minimumVotes,
                 RetentionDays = retentionDays,
-                Order = order
+                Order = order,
+                MarkMediaPlayed = markMediaPlayed
             };
             libraries.Add(library);
             return library;
@@ -185,15 +188,93 @@ public class LibraryMigrationService
         // Named after the Jellyfin library that points at each old folder (decision 9), with fallbacks.
         var moviesSource = Path.Combine(root, "Movies");
         var showsSource = Path.Combine(root, "Shows");
-        var discoverLibrary = mixed
-            ? AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, root) ?? DiscoverLibraries.DefaultName, DiscoverLibraryType.All, true)
+
+        // Detect multiple customized Jellyfin libraries pointing at distinct subfolders under LibraryDirectory
+        // (e.g. per-network Jellyfin libraries in Network Folders mode, or multiple custom Jellyfin libraries).
+        var networkByFolderName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var network in networkMap)
+        {
+            if (!string.IsNullOrWhiteSpace(network.Name))
+            {
+                networkByFolderName[FolderUtils.SanitizeFileName(networkPrefix + network.Name)] = network.Id;
+                networkByFolderName[FolderUtils.SanitizeFileName(network.Name)] = network.Id;
+            }
+        }
+
+        var customLibrarySources = new List<(DiscoverLibraryConfig Library, VirtualFolderInfo JellyfinLibrary, List<string> SourcePaths)>();
+        var claimedSubfolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var standardBases = mixed
+            ? new[] { Normalize(root) }
+            : new[] { Normalize(root), Normalize(moviesSource), Normalize(showsSource) };
+
+        var subFolderLibraries = jellyfinLibraries
+            .Where(jf => !string.IsNullOrWhiteSpace(jf.Name))
+            .Select(jf => (
+                JellyfinLibrary: jf,
+                SubPaths: (jf.Locations ?? Array.Empty<string>())
+                    .Select(loc => loc.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+                    .Where(loc => FolderUtils.IsPathInDirectory(loc, root)
+                        && !FolderUtils.ArePathsEqual(loc, root)
+                        && (trendingDirectory == null || !FolderUtils.ArePathsEqual(loc, trendingDirectory))
+                        && !standardBases.Contains(Normalize(loc), StringComparer.OrdinalIgnoreCase))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList()))
+            .Where(x => x.SubPaths.Count > 0)
+            .ToList();
+
+        if (subFolderLibraries.Count > 0)
+        {
+            foreach (var (jfLib, subPaths) in subFolderLibraries)
+            {
+                var matchedNetIds = subPaths
+                    .Select(p => Path.GetFileName(p))
+                    .Where(name => !string.IsNullOrEmpty(name) && networkByFolderName.ContainsKey(name))
+                    .Select(name => networkByFolderName[name])
+                    .Distinct()
+                    .ToList();
+
+                var libType = InferLibraryType(jfLib, subPaths, moviesSource, showsSource);
+                var lib = AddLibrary(jfLib.Name, libType, isDefault: false, customNetworkIds: matchedNetIds.Count > 0 ? matchedNetIds : null);
+                customLibrarySources.Add((lib, jfLib, subPaths));
+                foreach (var p in subPaths)
+                {
+                    claimedSubfolders.Add(Normalize(p));
+                }
+            }
+        }
+
+        // Only create the standard root / Movies / Shows libraries when there are no custom subfolder libraries,
+        // or when a Jellyfin library still points directly at root / Movies / Shows (or unowned titles remain there).
+        var hasRootJf = jellyfinLibraries.Any(jf => (jf.Locations ?? Array.Empty<string>()).Any(loc => FolderUtils.ArePathsEqual(loc, root)));
+        var hasMoviesJf = jellyfinLibraries.Any(jf => (jf.Locations ?? Array.Empty<string>()).Any(loc => FolderUtils.ArePathsEqual(loc, moviesSource)));
+        var hasShowsJf = jellyfinLibraries.Any(jf => (jf.Locations ?? Array.Empty<string>()).Any(loc => FolderUtils.ArePathsEqual(loc, showsSource)));
+
+        var discoverLibrary = mixed && (customLibrarySources.Count == 0 || hasRootJf || TitleFolders(root).Count > 0)
+            ? AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, root) ?? DiscoverLibraries.DefaultName, DiscoverLibraryType.All, false)
             : null;
-        var moviesLibrary = mixed
-            ? null
-            : AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, moviesSource) ?? "Discover Movies", DiscoverLibraryType.Movies, true);
-        var showsLibrary = mixed
-            ? null
-            : AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, showsSource) ?? "Discover Series", DiscoverLibraryType.Series, false);
+        var moviesLibrary = !mixed && (customLibrarySources.Count == 0 || hasMoviesJf || TitleFolders(moviesSource).Count > 0)
+            ? AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, moviesSource) ?? "Discover Movies", DiscoverLibraryType.Movies, false)
+            : null;
+        var showsLibrary = !mixed && (customLibrarySources.Count == 0 || hasShowsJf || TitleFolders(showsSource).Count > 0)
+            ? AddLibrary(JellyfinLibraryNameFor(jellyfinLibraries, showsSource) ?? "Discover Series", DiscoverLibraryType.Series, false)
+            : null;
+
+        // Search library assignment: if Search Integration was enabled, prefer an existing All-type library;
+        // if none exists (e.g. separate Movies/Shows mode), create a dedicated All-type Search library so
+        // individual Movie/Series libraries are never polluted with mixed search results.
+        if (enableSearch)
+        {
+            var existingAll = libraries.FirstOrDefault(l => l.LibraryType == DiscoverLibraryType.All);
+            if (existingAll != null)
+            {
+                existingAll.IsDefault = true;
+            }
+            else
+            {
+                AddLibrary(DiscoverLibraries.DefaultName, DiscoverLibraryType.All, isDefault: true);
+            }
+        }
 
         if (useNetworkFolders && networkMap.Count == 0)
         {
@@ -239,6 +320,14 @@ public class LibraryMigrationService
         {
             libraryForSource[Normalize(moviesSource)] = moviesLibrary;
             libraryForSource[Normalize(showsSource)] = showsLibrary;
+        }
+
+        foreach (var (customLib, _, subPaths) in customLibrarySources)
+        {
+            foreach (var subPath in subPaths)
+            {
+                libraryForSource[Normalize(subPath)] = customLib;
+            }
         }
 
         if (trendingLibrary != null && trendingDirectory != null)
@@ -296,7 +385,7 @@ public class LibraryMigrationService
                 foreach (var networkFolderName in networkFolderNames)
                 {
                     var networkFolder = Path.Combine(source, networkFolderName);
-                    if (!Directory.Exists(networkFolder))
+                    if (!Directory.Exists(networkFolder) || claimedSubfolders.Contains(Normalize(networkFolder)))
                     {
                         continue;
                     }
@@ -363,22 +452,42 @@ public class LibraryMigrationService
         }
 
         // --- Repoints -------------------------------------------------------------
+        var customByLibrary = customLibrarySources.ToDictionary(x => x.Library, x => x);
         foreach (var library in libraries)
         {
+            if (customByLibrary.TryGetValue(library, out var customEntry))
+            {
+                var customTarget = library.GetDirectory(root);
+                foreach (var oldPath in customEntry.SourcePaths)
+                {
+                    if (!FolderUtils.ArePathsEqual(oldPath, customTarget))
+                    {
+                        plan.Repoints.Add(new MigrationRepoint(customEntry.JellyfinLibrary.Name, oldPath, customTarget));
+                    }
+                }
+
+                continue;
+            }
+
             var oldPaths = library.ListType == DiscoverListType.Trending
                 ? (trendingDirectory != null ? new List<string> { trendingDirectory } : new List<string>())
                 : mixed
                     ? new List<string> { root }
                     : library.LibraryType == DiscoverLibraryType.Movies
                         ? new List<string> { moviesSource }
-                        : new List<string> { showsSource };
+                        : library.LibraryType == DiscoverLibraryType.Series
+                            ? new List<string> { showsSource }
+                            : new List<string>();
             if (oldPaths.Count == 0)
             {
                 continue;
             }
 
             var newPath = library.GetDirectory(root);
-            var matched = jellyfinLibraries.Where(lib => oldPaths.Any(old => PointsAt(lib, old))).ToList();
+            var matched = jellyfinLibraries
+                .Where(lib => !customLibrarySources.Any(c => ReferenceEquals(c.JellyfinLibrary, lib)))
+                .Where(lib => oldPaths.Any(old => PointsAt(lib, old)))
+                .ToList();
             if (matched.Count == 0)
             {
                 plan.Warnings.Add($"No Jellyfin library points at {oldPaths[0]}; create a library named {library.Name} on {newPath} after the migration.");
@@ -901,6 +1010,36 @@ public class LibraryMigrationService
         return library.Locations?.Any(location =>
             FolderUtils.ArePathsEqual(location, path)
             || FolderUtils.IsPathInDirectory(location, path)) == true;
+    }
+
+    /// <summary>
+    /// Infers a migrated Discover library's media type from its Jellyfin CollectionType or subfolder location.
+    /// </summary>
+    private static DiscoverLibraryType InferLibraryType(VirtualFolderInfo jfLib, List<string> subPaths, string moviesSource, string showsSource)
+    {
+        if (jfLib.CollectionType == CollectionTypeOptions.movies)
+        {
+            return DiscoverLibraryType.Movies;
+        }
+
+        if (jfLib.CollectionType == CollectionTypeOptions.tvshows)
+        {
+            return DiscoverLibraryType.Series;
+        }
+
+        var allUnderMovies = subPaths.All(p => FolderUtils.IsPathInDirectory(p, moviesSource));
+        if (allUnderMovies)
+        {
+            return DiscoverLibraryType.Movies;
+        }
+
+        var allUnderShows = subPaths.All(p => FolderUtils.IsPathInDirectory(p, showsSource));
+        if (allUnderShows)
+        {
+            return DiscoverLibraryType.Series;
+        }
+
+        return DiscoverLibraryType.All;
     }
 
     /// <summary>

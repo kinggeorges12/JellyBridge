@@ -103,10 +103,14 @@ public sealed class PlaceholderPlaybackGuard : IHostedService
                 return; // manual mark-played of movie placeholders is respected
             }
 
-            // Target Played state: season placeholders never played; after playback others follow MarkMediaPlayed
-            // (false = unplayed); a manual mark-played of the specials promo keeps its Played flag.
-            bool? targetPlayed = seasonPlaceholder
-                || (isPlayback && !Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.MarkMediaPlayed)))
+            // Target Played state: season placeholders never played; after playback others follow the library's
+            // MarkMediaPlayed (falling back to global; false = unplayed); manual mark-played of specials promo keeps Played.
+            var root = DiscoverLibraries.GetRootDirectory();
+            var ownerLibrary = DiscoverLibraries.GetAll()
+                .FirstOrDefault(lib => FolderUtils.IsPathInDirectory(path, lib.GetDirectory(root)));
+            var markPlayed = ownerLibrary?.MarkMediaPlayed
+                ?? Plugin.GetConfigOrDefault<bool>(nameof(PluginConfiguration.MarkMediaPlayed));
+            bool? targetPlayed = seasonPlaceholder || (isPlayback && !markPlayed)
                 ? false
                 : null;
 
