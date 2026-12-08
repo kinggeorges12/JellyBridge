@@ -9,6 +9,42 @@
     "repositoryUrl": "https://github.com/kinggeorges12/JellyBridge",
     "versions": [
       {
+        "version": "6.8.12.0",
+        "timestamp": "2026-12-08T08:21:39.164Z",
+        "checksum": "46673CE202C9327CDD8671618D8B5658",
+        "targetAbi": "12.0.0",
+        "changelog": "Jellyfin 12.0.0: JellyBridge v6.8 - testing release updates",
+        "dependencies": [],
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.8.12.0.zip"
+      },
+      {
+        "version": "6.8.11.9",
+        "timestamp": "2026-12-08T08:21:39.164Z",
+        "checksum": "AF04281EAC2DF4EF5BE788D4184B2D66",
+        "targetAbi": "10.11.9.0",
+        "changelog": "Jellyfin 10.11.9: JellyBridge v6.8 - testing release updates",
+        "dependencies": [],
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.8.11.9.zip"
+      },
+      {
+        "version": "6.8.11.0",
+        "timestamp": "2026-12-08T08:21:39.164Z",
+        "checksum": "6BD997A8F68FCF9803DF4E8CD7E5F8FC",
+        "targetAbi": "10.11.0.0",
+        "changelog": "Jellyfin 10.11.0: JellyBridge v6.8 - testing release updates",
+        "dependencies": [],
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.8.11.0.zip"
+      },
+      {
+        "version": "6.8.10.7",
+        "timestamp": "2026-12-08T08:21:39.164Z",
+        "checksum": "7C00901FFA2CC56813DE75EBD89197E4",
+        "targetAbi": "10.10.0.0",
+        "changelog": "Jellyfin 10.10.7: JellyBridge v6.8 - testing release updates",
+        "dependencies": [],
+        "sourceUrl": "https://raw.githubusercontent.com/kinggeorges12/JellyBridge/feature-pr84/release/JellyBridge-6.8.10.7.zip"
+      },
+      {
         "targetAbi": "12.0.0",
         "version": "6.7.12.0",
         "timestamp": "2026-12-06T17:47:25.749Z",
