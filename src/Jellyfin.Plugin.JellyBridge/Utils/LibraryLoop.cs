@@ -22,11 +22,15 @@ public static class LibraryLoop
         ILogger logger,
         string stepName,
         Func<DiscoverLibraryConfig, Task<T>> body,
-        Func<DiscoverLibraryConfig, Exception, T> onError)
+        Func<DiscoverLibraryConfig, Exception, T> onError,
+        bool includeSearchLibrary = false)
     {
         var results = new List<(DiscoverLibraryConfig, T)>();
+        var libraries = includeSearchLibrary
+            ? DiscoverLibraries.GetAll().Where(l => l.EnabledOrDefault || l.DefaultOrDefault).ToList()
+            : DiscoverLibraries.GetEnabled();
 
-        foreach (var library in DiscoverLibraries.GetEnabled())
+        foreach (var library in libraries)
         {
             try
             {

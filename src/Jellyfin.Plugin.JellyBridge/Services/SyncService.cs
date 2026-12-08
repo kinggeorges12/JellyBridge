@@ -674,7 +674,7 @@ public partial class SyncService
             return new SyncJellyfinResult { Success = false, Message = "Library migration in progress" };
         }
 
-        if (DiscoverLibraries.GetEnabled().Count == 0)
+        if (!DiscoverLibraries.GetAll().Any(l => l.EnabledOrDefault || l.DefaultOrDefault))
         {
             var noneResult = new SyncJellyfinResult { Success = false, Message = "No enabled Discover libraries" };
             return noneResult;
@@ -688,7 +688,8 @@ public partial class SyncService
 
         var perLibrary = await Utils.LibraryLoop.ForEachLibraryAsync(
             _logger, "favorites hide/ignore", _ => HideIgnoredStepAsync(),
-            (library, ex) => new SyncJellyfinResult { Success = false, Message = $"{library.Name} failed: {ex.Message}" });
+            (library, ex) => new SyncJellyfinResult { Success = false, Message = $"{library.Name} failed: {ex.Message}" },
+            includeSearchLibrary: true);
 
         var failures = new List<string>();
         var segments = new List<string> { $"Requests: {result.Message}" };

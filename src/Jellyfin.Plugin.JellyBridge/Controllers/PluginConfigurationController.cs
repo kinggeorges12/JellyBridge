@@ -54,6 +54,7 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     // Discover Libraries (issue #83)
                     DiscoverLibraries = config.DiscoverLibraries,
                     LibrariesMigrationVersion = config.LibrariesMigrationVersion,
+                    IsMigrationInProgress = Services.LibraryMigrationService.IsMigrationInProgress(),
                     ShowLibrariesMigrationNotice = config.ShowLibrariesMigrationNotice,
                     LibrariesMigrationIssues = config.LibrariesMigrationIssues,
 

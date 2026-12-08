@@ -584,8 +584,10 @@ public class LibraryMigrationService
         MigrationJournal state;
         if (journalPath == null)
         {
-            _logger.LogWarning("JellyBridge libraries migration: the Library Directory is not configured; nothing to migrate.");
-            return new MigrationResult { Message = "Library Directory is not configured." };
+            _logger.LogInformation("JellyBridge libraries migration: the Library Directory is not configured; nothing to migrate. Marking migration complete.");
+            config.LibrariesMigrationVersion = 1;
+            Plugin.Instance?.SaveConfiguration();
+            return new MigrationResult { Executed = true, Message = "Library Directory is not configured; nothing to migrate." };
         }
 
         if (File.Exists(journalPath))

@@ -187,13 +187,6 @@ namespace Jellyfin.Plugin.JellyBridge.Controllers
                     }
                 }
 
-                // The Search library (if one is chosen) must stay enabled so opened titles remain visible.
-                var searchLibrary = libraries!.FirstOrDefault(l => l.DefaultOrDefault);
-                if (searchLibrary != null)
-                {
-                    searchLibrary.IsEnabled = true;
-                }
-
                 foreach (var library in libraries!)
                 {
                     // The entry this POST refers to: a renamed entry carries the stored name in renamedFrom.
