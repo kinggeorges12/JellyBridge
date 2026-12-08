@@ -1055,19 +1055,7 @@
                             Configure how content is discovered and imported from Jellyseerr. The Jellyfin libraries use folders in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span>. Manage the discover content in the <span class="link" data-target-page="discoverLibrariesSection">Discover Libraries</span> section. After migrating to Discover Libraries, the networks, pages, rating and retention settings live inside the editor for each library (⚙️ button).
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription" id="EnableSearchResultsContainer">
-                            <label class="emby-checkbox-label">
-                                <input id="EnableSearchResults" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                <span class="checkboxLabel">Search Integration</span>
-                                <span class="checkboxOutline">
-                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <div class="fieldDescription">Directly query Jellyseerr when searching from Jellyfin. Users with access to the JellyBridge Library can search for new media content, open the content from the results, and request content from Jellyseerr. The global search in Jellyfin displays the Jellyseerr content immediately. Opening a result will begin to import the media item into the <span class="link" data-target-page="discoverLibraryList">Search Library</span>.</div>
-                        </div>
-
-                        <div id="globalRegionSlot">
+                        <div id="globalRegionSlot" style="display: none;">
                         <div class="inputContainer" id="regionContainer">
                             <div style="display: flex; align-items: center; gap: 10px;">
                                 <div style="flex: 1;">
@@ -1084,7 +1072,7 @@
                         </div>
                         </div>
 
-                        <div id="globalNetworksSlot"></div>
+                        <div id="globalNetworksSlot" style="display: none;">
                         <div id="networkServicesContainer" class="inputContainer">
                             <label class="inputLabel inputLabelUnfocused" for="availableNetworks">Network Services</label>
                             <div class="fieldDescription">
@@ -1130,25 +1118,6 @@
                                 Click <span class="link" data-target-page="refreshAvailableNetworks">🔄</span> to load available networks from Jellyseerr. Select networks from the left box and move them to the right box to sync the content from Jellyseerr. Use the search boxes to filter networks. Feel free to add networks from other watch regions.
                             </div>
                         </div>
-
-                        <div class="inputContainer" id="MaxDiscoverPagesContainer">
-                            <input id="MaxDiscoverPages" type="number" is="emby-input" min="0" label="Discover Pages"/>
-                            <div class="fieldDescription">Maximum number of pages to import from the Jellyseerr discover pages for each network. Each page consists of 20 series for each network. This applies to both movies and series discovery. Enter 0 to retrieve ALL pages (try a smaller number first).</div>
-                        </div>
-
-                        <div class="inputContainer" id="MinimumRatingContainer">
-                            <input id="MinimumRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating"/>
-                            <div class="fieldDescription">Minimum rating on TMDB (0 to 10, e.g. 7) required to import a media item. Default is zero to import all content. This option removes media items that are missing ratings from the import.</div>
-                        </div>
-
-                        <div class="inputContainer" id="MinimumVotesContainer" data-depends-on="MinimumRating">
-                            <input id="MinimumVotes" type="number" is="emby-input" min="0" label="Minimum Votes"/>
-                            <div class="fieldDescription">Minimum number of votes (TMDB) a media item needs before applying the Minimum Rating. This removes obscure media items from the Jellyseerr import. A higher number such as 300 (TMDB's own Top Rated list) skips newer releases.</div>
-                        </div>
-
-                        <div class="inputContainer" id="MaxRetentionDaysContainer">
-                            <input id="MaxRetentionDays" type="number" is="emby-input" min="1" label="Content Retention Time (days)"/>
-                            <div class="fieldDescription">Maximum number of days to retain items in the collection before cleanup. JellyBridge items older than this will be removed after running the import task.</div>
                         </div>
 
                         <div id="ManageJellyBridgeLibraryContainer" class="checkboxContainer checkboxContainer-withDescription">
@@ -1197,6 +1166,18 @@
                             </label>
                             <div class="fieldDescription">The JellyBridge library will hide movies and series that are found in your other Jellyfin libraries.</div>
                         </div>
+
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="ResponsiveFavoriteRequests" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
+                                <span class="checkboxLabel">Responsive Favorite Requests</span>
+                                <span class="checkboxOutline">
+                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
+                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
+                                </span>
+                            </label>
+                            <div class="fieldDescription">Immediately request favorited items for all users from Jellyseerr after any JellyBridge media is favorited. This allows for more responsive favorite requests syncing to Jellyseerr.</div>
+                        </div>
                         
                         <div class="checkboxContainer checkboxContainer-withDescription" id="UseSeasonPlaceholdersContainer">
                             <label class="emby-checkbox-label">
@@ -1234,17 +1215,6 @@
                             <div class="fieldDescription">By default, all requests will be for non-4k content. Enable this option to request 4k content for users with the Request 4K Movies or Request 4K Series permissions in Jellyseerr.</div>
                         </div>
 
-                        <div class="checkboxContainer checkboxContainer-withDescription">
-                            <label class="emby-checkbox-label">
-                                <input id="ResponsiveFavoriteRequests" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                <span class="checkboxLabel">Responsive Favorite Requests</span>
-                                <span class="checkboxOutline">
-                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <div class="fieldDescription">Immediately request favorited items for all users from Jellyseerr after any JellyBridge media is favorited. This allows for more responsive favorite requests syncing to Jellyseerr.</div>
-                        </div>
 
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -1381,26 +1351,6 @@
                         <div class="inputContainer" id="SortTaskIntervalHoursContainer" data-depends-on="EnableAutomatedSortTask">
                             <input is="emby-input" type="number" id="SortTaskIntervalHours" label="Sort Task Interval (hours)" min="0" max="168" step="0.1"/>
                             <div class="fieldDescription">Defines how often to run the sort task, allowing partial hours, e.g., 1.5. Set to 0 to disable automatic sort randomization. <i>Note: Jellyfin delays scheduled tasks for exactly one hour after first-time install and some version upgrades of the plugin.</i></div>
-                        </div>
-
-                        <div class="inputContainer" id="SortOrderContainer">
-                            <label class="inputLabel" for="selectSortOrder">Sort Order</label>
-                            <select id="selectSortOrder" is="emby-input" class="emby-input emby-select">
-                                <!-- Options will be populated dynamically from enum -->
-                            </select>
-                            <div class="fieldDescription">Selects the algorithm used to sort JellyBridge library content. <i>None</i>: sets play counts to zero. <i>Random</i>: randomizes play counts. <i>Smart</i>: (semi-)intelligent sorting based on genres in each user's library. <i>Smartish</i>: smart sort with a little randomness.</div>
-                        </div>
-
-                        <div class="checkboxContainer checkboxContainer-withDescription" id="MarkMediaPlayedContainer">
-                            <label class="emby-checkbox-label">
-                                <input id="MarkMediaPlayed" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
-                                <span class="checkboxLabel">Mark Media Played</span>
-                                <span class="checkboxOutline">
-                                    <span class="material-icons checkboxIcon checkboxIcon-checked check" aria-hidden="true"></span>
-                                    <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
-                                </span>
-                            </label>
-                            <div class="fieldDescription">This feature changes badges to a 🔵✓ badge. For series: changes the 🔵1 unplayed count badge. For movies: changes from no badge. Disabling this option changes all media to unplayed badge when sorting.</div>
                         </div>
 
                         <div id="EnableSortLibraryRefreshContainer" class="checkboxContainer checkboxContainer-withDescription" style="display: none;">

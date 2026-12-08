@@ -42,7 +42,8 @@ public class CleanupService
 
         var perLibrary = await Utils.LibraryLoop.ForEachLibraryAsync(
             _logger, "cleanup", _ => CleanupFolderMetadataAsync(),
-            (library, ex) => new CleanupResult { Success = false, Message = $"{library.Name} failed: {ex.Message}" });
+            (library, ex) => new CleanupResult { Success = false, Message = $"{library.Name} failed: {ex.Message}" },
+            includeSearchLibrary: true);
 
         var result = new CleanupResult { Success = true };
         if (perLibrary.Count == 0)
