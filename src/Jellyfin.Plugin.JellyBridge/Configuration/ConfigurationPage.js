@@ -2016,10 +2016,6 @@ function initializeImportContent(page) {
             });
         });
     }
-
-    // 5c: on migrated servers each library's editor owns the networks, pages, rating and retention
-    // settings; hide the global ones and park the networks picker in its return slot.
-    applyGlobalLibraryFieldsVisibility(page);
 }
 
 function performSyncImportContent(page) {
