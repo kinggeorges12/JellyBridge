@@ -512,6 +512,7 @@
                     background-color: rgba(0, 0, 0, 0.1);
                     border-radius: 8px;
                     border-left: 3px solid #00d4aa;
+                    border-right: 3px solid #00d4aa;
                     padding: 8px 12px;
                     margin: 0 0 12px;
                     font-size: .95em;
@@ -519,6 +520,7 @@
 
                 #libraryResultBar.err {
                     border-left-color: #ff6b6b;
+                    border-right-color: #ff6b6b;
                 }
 
                 #libraryResultBar .libraryResultLine {
@@ -661,7 +663,7 @@
 
                 #libraryTemplatePicker .templateGrid {
                     display: grid;
-                    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
                     gap: 8px;
                     margin: 10px 0;
                 }
@@ -818,7 +820,18 @@
                         </div>
                         <div id="discoverLibraryList"></div>
                         <div id="libraryEditorHost">
-                            <div id="libraryEditor" style="display: none;">
+                            <div id="libraryEditorContainer" style="display: none;">
+                                <div class="inputContainer">
+                                    <label class="inputLabel" for="libraryEditorList">Jellyseerr List</label>
+                                    <select id="libraryEditorList" is="emby-input" class="emby-input emby-select">
+                                        <option value="Popular">🔥 Popular</option>
+                                        <option value="NewReleases">🆕 New Releases</option>
+                                        <option value="ComingSoon">📅 Coming Soon</option>
+                                        <option value="Trending">📈 Trending</option>
+                                        <option value="TopRated">🏆 Top Rated</option>
+                                    </select>
+                                    <div class="fieldDescription" id="libraryEditorListHelp"></div>
+                                </div>
                                 <div class="checkboxContainer checkboxContainer-withDescription">
                                     <label class="emby-checkbox-label">
                                         <input id="libraryEditorDefault" type="checkbox" is="emby-checkbox" data-embycheckbox="true" class="emby-checkbox" />
@@ -841,20 +854,9 @@
                                 </div>
                                 <div class="inputContainer">
                                     <input is="emby-input" type="text" id="libraryEditorName" label="Library Name" />
-                                    <div class="fieldDescription">Creates a folder <code id="libraryEditorFolderHint"></code> in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span> and a corresponding Jellyfin library with the same name.</div>
+                                    <div class="fieldDescription">Creates a new Jellyfin library "<code id="libraryEditorFolderHint"></code>" and adds media content to the <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span>.</div>
                                 </div>
                                 <div id="libraryEditorRecreateWarning" class="fieldDescription cautionText" style="display: none; margin-bottom: 1em;">⚠️ Renaming or changing the type re-creates the Jellyfin library (watched marks on its placeholders reset).</div>
-                                <div class="inputContainer">
-                                    <label class="inputLabel" for="libraryEditorList">Jellyseerr List</label>
-                                    <select id="libraryEditorList" is="emby-input" class="emby-input emby-select">
-                                        <option value="Popular">Popular</option>
-                                        <option value="NewReleases">New releases</option>
-                                        <option value="ComingSoon">Coming soon</option>
-                                        <option value="Trending">Trending</option>
-                                        <option value="TopRated">Top rated</option>
-                                    </select>
-                                    <div class="fieldDescription" id="libraryEditorListHelp"></div>
-                                </div>
                                 <details id="libraryEditorManageContent">
                                     <summary>Manage Content</summary>
                                     <br>
@@ -870,40 +872,102 @@
                                 <details id="libraryEditorFilters">
                                     <summary>Filters</summary>
                                     <br>
-                                    <div id="libraryEditorRegionSlot"></div>
-                                    <div id="libraryEditorNetworksAll" class="inputContainer" style="display: none;">
-                                        <label class="inputLabel">Networks</label>
-                                        <div class="fieldDescription"><strong>All of Seerr</strong> — no network filter, Seerr's whole list.</div>
-                                        <button is="emby-button" type="button" id="libraryEditorCustomizeNetworks" class="raised button emby-button"><span>Customize networks</span></button>
-                                    </div>
-                                    <div id="libraryEditorNetworksSlot">
-                                        <div id="libraryEditorNetworksResetRow" style="display: none; margin-bottom: 8px;">
-                                            <button is="emby-button" type="button" id="libraryEditorResetNetworks" class="raised button emby-button"><span>↩️ Use all of Seerr (reset networks)</span></button>
+                                    <div id="globalNetworksSlot" style="display: none;">
+                                        <div id="libraryEditorNetworksAll" class="inputContainer" style="display: none;">
+                                            <button is="emby-button" type="button" id="libraryEditorCustomizeNetworks" class="raised button block emby-button"><span>Customize Networks</span></button>
+                                            <div class="fieldDescription">No filters applied currently. Click to customize the network list.</div>
+                                        </div>
+                                        <div id="libraryEditorNetworksSlot">
+                                            <div id="libraryEditorNetworksResetRow" style="display: none; margin-bottom: 8px;">
+                                                <button is="emby-button" type="button" id="libraryEditorResetNetworks" class="raised button block emby-button"><span>↩️ Use Default List</span></button>
+                                            </div>
+                                            <div id="libraryEditorNetworksWarning" class="fieldDescription cautionText" style="display: none;">⚠️ Unreleased titles aren't on a streaming service yet, so a network filter leaves this almost empty.</div>
+                                            <div id="networkServicesContainer" class="inputContainer">
+                                                <label class="inputLabel inputLabelUnfocused" for="availableNetworks">Network Services</label>
+                                                <div class="fieldDescription">
+                                                    Displayed below as: Jellyseerr sort order #. Network Name (Network ID #), and [REGION ID]
+                                                </div>
+                                                <div class="multiSelectContainer">
+                                                    <!-- Available Networks (Right) -->
+                                                    <div class="selectBox" id="availableNetworksSelectBox">
+                                                        <div class="selectBoxHeader">
+                                                            <label for="availableNetworkSearch" class="inputLabel">Choose Networks in Watch Region <span class="helpIcon" title="Click the refresh button to load all service networks from Jellyseerr. The defaults only include those from Jellyseerr's Network Slider.">?</span></label>
+                                                        </div>
+                                                        <div class="searchInputContainer">
+                                                            <input type="text" id="availableNetworkSearch" placeholder="Search available networks..." class="emby-input">
+                                                            <button type="button" id="clearAvailableNetworkSearch" class="clearSearchButton" title="Clear search">🧹</button>
+                                                        </div>
+                                                        <select id="availableNetworks" multiple is="emby-input" class="emby-input emby-select">
+                                                            <!-- Available networks will be populated here -->
+                                                        </select>
+                                                    </div>
+                                                    
+                                                    <!-- Arrow Buttons (Center) -->
+                                                    <div class="arrowButtonsContainer">
+                                                        <button type="button" id="refreshAvailableNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Refresh available networks">🔄</button>
+                                                        <button type="button" id="addSelectedNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Add selected networks">➕→</button>
+                                                        <button type="button" id="removeSelectedNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Remove selected networks">←➖</button>
+                                                    </div>
+
+                                                    <!-- Active Networks (Left) -->
+                                                    <div class="selectBox">
+                                                        <div class="selectBoxHeader">
+                                                            <label for="activeNetworkSearch" class="inputLabel">Sync Active Networks from Jellyseerr</label>
+                                                        </div>
+                                                        <div class="searchInputContainer">
+                                                            <input type="text" id="activeNetworkSearch" placeholder="Search active networks..." class="emby-input">
+                                                            <button type="button" id="clearActiveNetworkSearch" class="clearSearchButton" title="Clear search">🧹</button>
+                                                        </div>
+                                                        <select id="activeNetworks" multiple is="emby-input" class="emby-input emby-select">
+                                                            <!-- Active networks will be populated here -->
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="fieldDescription" style="margin-top:10px">
+                                                    Click <span class="link" data-target-page="refreshAvailableNetworks">🔄</span> to load available networks from Jellyseerr. Select networks from the left box and move them to the right box to sync the content from Jellyseerr. Use the search boxes to filter networks. Feel free to add networks from other watch regions.
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="inputContainer" id="regionContainer">
+                                            <div style="display: flex; align-items: center; gap: 10px;">
+                                                <div style="flex: 1;">
+                                                    <label class="inputLabel inputLabelUnfocused" for="selectWatchRegion">Watch Region <span class="helpIcon" title="Click the refresh button to load all watch regions from Jellyseerr.">?</span></label>
+                                                    <select id="selectWatchRegion" is="emby-input" class="emby-input emby-select">
+                                                        <!-- Watch regions will be populated here -->
+                                                    </select>
+                                                </div>
+                                                <button type="button" id="refreshWatchRegions" is="emby-button" class="raised button emby-button" style="margin-top: 30px; height: 40px; width: 40px; padding: 0; display: flex; align-items: center; justify-content: center;" title="Refresh regions">
+                                                    🔄
+                                                </button>
+                                            </div>
+                                            <div class="fieldDescription">Select your watch region for networks. Click <span class="link" data-target-page="refreshWatchRegions">🔄</span> to load watch regions from Jellyseerr. This determines which watch providers are displayed for movies and series in the available networks list.</div>
                                         </div>
                                     </div>
-                                    <div id="libraryEditorNetworksWarning" class="fieldDescription cautionText" style="display: none;">⚠️ Unreleased titles aren't on a streaming service yet, so a network filter leaves this almost empty.</div>
+                                    
                                     <div class="inputContainer">
                                         <input id="libraryEditorMinRating" type="number" is="emby-input" min="0" max="10" step="0.1" label="Minimum Rating (TMDB)" />
                                         <div class="fieldDescription">Leave empty to use the global Minimum Rating; 0 imports every rating.</div>
                                     </div>
                                     <div class="inputContainer">
                                         <input id="libraryEditorMinVotes" type="number" is="emby-input" min="0" label="Minimum Votes (TMDB)" />
-                                        <div class="fieldDescription">Leave empty to use the global Minimum Votes. Top rated and New releases always use it; other lists only with a Minimum Rating.</div>
+                                        <div class="fieldDescription">Leave empty to use the global Minimum Votes. Top Rated and New Releases always use it; other lists only with a Minimum Rating.</div>
                                     </div>
+
                                 </details>
                                 <details id="libraryEditorSorting">
                                     <summary>Sorting</summary>
                                     <br>
                                     <div class="inputContainer">
-                                        <label class="inputLabel" for="libraryEditorOrder">Order in Jellyfin</label>
+                                        <label class="inputLabel" for="libraryEditorOrder">Sort Order</label>
                                         <select id="libraryEditorOrder" is="emby-input" class="emby-input emby-select">
-                                            <option value="AsList">Same as the list</option>
+                                            <option value="AsList">Import</option>
+                                            <option value="Jellyfin">None</option>
                                             <option value="Smart">Smart</option>
                                             <option value="Smartish">Smartish</option>
                                             <option value="Random">Random</option>
-                                            <option value="Jellyfin">Jellyfin's own sort</option>
                                         </select>
-                                        <div class="fieldDescription">Shows when the library is sorted by <i>Play count</i>. Smart puts each user's favourite genres first.</div>
+                                        <div class="fieldDescription">Select the <i>Play Count</i> sort order in the JellyBridge library. <i>Import:</i> uses the same sort order as the Jellyseerr list, e.g., Trending. <i>None:</i> sets play counts to zero. <i>Random:</i> randomizes play counts. <i>Smart:</i> (semi-)intelligent sorting based on genres in each user's library. <i>Smartish:</i> smart sort with a little randomness.</div>
                                     </div>
                                     <div class="checkboxContainer checkboxContainer-withDescription">
                                         <label class="emby-checkbox-label">
@@ -914,7 +978,7 @@
                                                 <span class="material-icons checkboxIcon checkboxIcon-unchecked" aria-hidden="true"></span>
                                             </span>
                                         </label>
-                                        <div class="fieldDescription">Marks placeholder items in this library as played (🔵✓ badge) when sorting.</div>
+                                        <div class="fieldDescription">Changes the status icon on media items in the JellyBridge library to a 🔵✓ badge when sorting.</div>
                                     </div>
                                 </details>
                                 <div class="libraryEditorActions">
@@ -945,14 +1009,14 @@
                             </div>
                         </div>
                         <div id="libraryTemplatePicker" style="display: none;">
-                            <h3 class="sectionTitle" style="margin: 4px 0;">Add a library</h3>
-                            <div class="fieldDescription">Pick a starting point. You can change everything afterwards.</div>
+                            <h3 class="sectionTitle" style="margin-top: 4px; margin-left: 4px;">Add a Library</h3>
+                            <div class="fieldDescription">Choose a Jellyseerr list to import.</div>
                             <div class="templateGrid">
                                 <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="Popular"><span>🔥 Popular</span><small>What's popular on your services</small></button>
-                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="NewReleases"><span>🆕 New releases</span><small>Latest releases, newest first</small></button>
-                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="ComingSoon"><span>📅 Coming soon</span><small>Not released yet, most anticipated first</small></button>
+                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="NewReleases"><span>🆕 New Releases</span><small>Latest releases, newest first</small></button>
+                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="ComingSoon"><span>📅 Coming Soon</span><small>Not released yet, most anticipated first</small></button>
                                 <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="Trending"><span>📈 Trending</span><small>Seerr's trending list, in Seerr's order</small></button>
-                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="TopRated"><span>🏆 Top rated</span><small>Highest TMDB scores, with a vote minimum</small></button>
+                                <button is="emby-button" type="button" class="raised button emby-button libraryTemplate" data-template="TopRated"><span>🏆 Top Rated</span><small>Highest TMDB scores, with a vote minimum</small></button>
                             </div>
                             <button is="emby-button" type="button" id="libraryTemplatePickerCancel" class="raised button emby-button"><span>Cancel</span></button>
                         </div>
@@ -1053,71 +1117,6 @@
                         <br>
                         <div class="fieldDescription" style="margin-bottom: 16px;">
                             Configure how content is discovered and imported from Jellyseerr. The Jellyfin libraries use folders in the JellyBridge <span class="link" data-target-page="LibraryDirectoryContainer">Library Directory</span>. Manage the discover content in the <span class="link" data-target-page="discoverLibrariesSection">Discover Libraries</span> section. After migrating to Discover Libraries, the networks, pages, rating and retention settings live inside the editor for each library (⚙️ button).
-                        </div>
-
-                        <div id="globalRegionSlot" style="display: none;">
-                        <div class="inputContainer" id="regionContainer">
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <div style="flex: 1;">
-                                    <label class="inputLabel inputLabelUnfocused" for="selectWatchRegion">Watch Region <span class="helpIcon" title="Click the refresh button to load all watch regions from Jellyseerr.">?</span></label>
-                                    <select id="selectWatchRegion" is="emby-input" class="emby-input emby-select">
-                                        <!-- Watch regions will be populated here -->
-                                    </select>
-                                </div>
-                                <button type="button" id="refreshWatchRegions" is="emby-button" class="raised button emby-button" style="margin-top: 30px; height: 40px; width: 40px; padding: 0; display: flex; align-items: center; justify-content: center;" title="Refresh regions">
-                                    🔄
-                                </button>
-                            </div>
-                            <div class="fieldDescription">Select your watch region for networks. Click <span class="link" data-target-page="refreshWatchRegions">🔄</span> to load watch regions from Jellyseerr. This determines which watch providers are displayed for movies and series in the available networks list.</div>
-                        </div>
-                        </div>
-
-                        <div id="globalNetworksSlot" style="display: none;">
-                        <div id="networkServicesContainer" class="inputContainer">
-                            <label class="inputLabel inputLabelUnfocused" for="availableNetworks">Network Services</label>
-                            <div class="fieldDescription">
-                                Displayed below as: Jellyseerr sort order #. Network Name (Network ID #), and [REGION ID]
-                            </div>
-                            <div class="multiSelectContainer">
-                                <!-- Available Networks (Right) -->
-                                <div class="selectBox" id="availableNetworksSelectBox">
-                                    <div class="selectBoxHeader">
-                                        <label for="availableNetworkSearch" class="inputLabel">Choose Networks in Watch Region <span class="helpIcon" title="Click the refresh button to load all service networks from Jellyseerr. The defaults only include those from Jellyseerr's Network Slider.">?</span></label>
-                                    </div>
-                                    <div class="searchInputContainer">
-                                        <input type="text" id="availableNetworkSearch" placeholder="Search available networks..." class="emby-input">
-                                        <button type="button" id="clearAvailableNetworkSearch" class="clearSearchButton" title="Clear search">🧹</button>
-                                    </div>
-                                    <select id="availableNetworks" multiple is="emby-input" class="emby-input emby-select">
-                                        <!-- Available networks will be populated here -->
-                                    </select>
-                                </div>
-                                
-                                <!-- Arrow Buttons (Center) -->
-                                <div class="arrowButtonsContainer">
-                                    <button type="button" id="refreshAvailableNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Refresh available networks">🔄</button>
-                                    <button type="button" id="addSelectedNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Add selected networks">➕→</button>
-                                    <button type="button" id="removeSelectedNetworks" is="emby-button" class="raised button emby-button arrowButton" title="Remove selected networks">←➖</button>
-                                </div>
-
-                                <!-- Active Networks (Left) -->
-                                <div class="selectBox">
-                                    <div class="selectBoxHeader">
-                                        <label for="activeNetworkSearch" class="inputLabel">Sync Active Networks from Jellyseerr</label>
-                                    </div>
-                                    <div class="searchInputContainer">
-                                        <input type="text" id="activeNetworkSearch" placeholder="Search active networks..." class="emby-input">
-                                        <button type="button" id="clearActiveNetworkSearch" class="clearSearchButton" title="Clear search">🧹</button>
-                                    </div>
-                                    <select id="activeNetworks" multiple is="emby-input" class="emby-input emby-select">
-                                        <!-- Active networks will be populated here -->
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="fieldDescription" style="margin-top:10px">
-                                Click <span class="link" data-target-page="refreshAvailableNetworks">🔄</span> to load available networks from Jellyseerr. Select networks from the left box and move them to the right box to sync the content from Jellyseerr. Use the search boxes to filter networks. Feel free to add networks from other watch regions.
-                            </div>
-                        </div>
                         </div>
 
                         <div id="ManageJellyBridgeLibraryContainer" class="checkboxContainer checkboxContainer-withDescription">

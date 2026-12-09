@@ -6,8 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Jellyfin.Plugin.JellyBridge</RootNamespace>
-    <AssemblyVersion>6.9</AssemblyVersion>
-    <FileVersion>6.9</FileVersion>
+    <AssemblyVersion>6.10</AssemblyVersion>
+    <FileVersion>6.10</FileVersion>
   </PropertyGroup>
 
   <!-- Normalize JellyfinVersion to specific NuGet versions -->

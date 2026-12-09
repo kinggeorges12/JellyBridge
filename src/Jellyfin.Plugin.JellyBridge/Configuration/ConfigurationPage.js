@@ -533,7 +533,7 @@ function renderDiscoverLibraries(page) {
     }
 
     // Capture the open editor's current input values before the list (and with it the editor's
-    // current position in the DOM) is rebuilt; attachLibraryEditor puts it back afterwards.
+    // current position in the DOM) is rebuilt; attach LibraryEditorContainer puts it back afterwards.
     if (libraryEditorVisible) {
         syncLibraryEditorDraft(page);
     }
@@ -1187,15 +1187,6 @@ function watchLibraryFilling(page, name) {
     renderDiscoverLibraries(page);
 }
 
-function returnNetworksToGlobal(page) {
-    const slot = page.querySelector('#globalNetworksSlot');
-    const container = page.querySelector('#networkServicesContainer');
-    if (slot && container && container.parentElement !== slot) slot.appendChild(container);
-    const regionSlot = page.querySelector('#globalRegionSlot');
-    const regionContainer = page.querySelector('#regionContainer');
-    if (regionSlot && regionContainer && regionContainer.parentElement !== regionSlot) regionSlot.appendChild(regionContainer);
-}
-
 // One networks picker, moved (not duplicated) into the open editor.
 function populateNetworksForLibrary(page, networkIds) {
     const byId = getMergedNetworkMapById();
@@ -1321,7 +1312,6 @@ function renderLibraryEditorFields(page) {
     });
 
     const editorSlot = q('#libraryEditorNetworksSlot');
-    const editorRegionSlot = q('#libraryEditorRegionSlot');
     const regionContainer = page.querySelector('#regionContainer');
     const resetRow = q('#libraryEditorNetworksResetRow');
     const allOfSeerr = q('#libraryEditorNetworksAll');
@@ -1331,22 +1321,15 @@ function renderLibraryEditorFields(page) {
         const hasNetworks = Array.isArray(lib.networkIds) && lib.networkIds.length > 0;
         const pickerOpen = hasNetworks || !!draft.networksCustomize;
         editorSlot.style.display = pickerOpen ? '' : 'none';
+        if (regionContainer) regionContainer.style.display = pickerOpen ? '' : 'none';
         if (resetRow) resetRow.style.display = pickerOpen ? '' : 'none';
         if (allOfSeerr) allOfSeerr.style.display = pickerOpen ? 'none' : '';
-        if (editorRegionSlot && regionContainer) {
-            editorRegionSlot.style.display = pickerOpen ? '' : 'none';
-            if (pickerOpen && regionContainer.parentElement !== editorRegionSlot) {
-                editorRegionSlot.appendChild(regionContainer);
-            }
-        }
-        editorSlot.appendChild(page.querySelector('#networkServicesContainer'));
         populateNetworksForLibrary(page, lib.networkIds);
     } else {
         editorSlot.style.display = 'none';
         if (resetRow) resetRow.style.display = 'none';
-        if (editorRegionSlot) editorRegionSlot.style.display = 'none';
+        if (regionContainer) regionContainer.style.display = 'none';
         if (allOfSeerr) allOfSeerr.style.display = 'none';
-        returnNetworksToGlobal(page); // Trending never gets networks
     }
     updateLibraryEditorNetworksWarning(page);
     updateLibraryEditorRecreateWarning(page);
@@ -1368,7 +1351,7 @@ function renderLibraryEditorFields(page) {
 
 // Put the editor div where it belongs: inside the open card (or the unsaved draft's card), else parked hidden in its host.
 function attachLibraryEditor(page) {
-    const editor = libraryEditorElement || page.querySelector('#libraryEditor');
+    const editor = libraryEditorElement || page.querySelector('#libraryEditorContainer');
     const host = page.querySelector('#libraryEditorHost');
     if (!editor || !host) return;
     libraryEditorElement = editor;
@@ -1401,7 +1384,6 @@ function closeLibraryEditor(page, discard) {
     libraryEditorDraft = null;
     libraryEditorOpenName = null;
     libraryEditorVisible = false;
-    returnNetworksToGlobal(page);
     const confirmBox = page.querySelector('#libraryEditorDeleteConfirm');
     if (confirmBox) confirmBox.style.display = 'none';
     const card = openName ? libraryEditorCard(page, openName) : null;
@@ -1425,7 +1407,7 @@ function openLibraryEditorFor(page, name) {
         libraryEditorDraft = pendingNew;
         libraryEditorOpenName = pendingNew.draftKey;
         attachLibraryEditor(page);
-        scrollToElement('libraryEditor');
+        scrollToElement('libraryEditorContainer');
         return;
     }
     const entry = discoverLibrariesEntries.find(function (e) {
@@ -1443,7 +1425,7 @@ function openLibraryEditorFor(page, name) {
     };
     libraryEditorOpenName = libraryEditorDraft.originalName;
     attachLibraryEditor(page);
-    scrollToElement('libraryEditor');
+    scrollToElement('libraryEditorContainer');
 }
 
 // Decision 7 + D1/D2: copy type, networks, pages, rating and retention from the Default library;
@@ -1491,7 +1473,7 @@ function createLibraryFromTemplate(page, templateKey) {
     libraryEditorOpenName = draftKey;
     renderDiscoverLibraries(page);
     updateLibraryUnsavedBar(page);
-    scrollToElement('libraryEditor');
+    scrollToElement('libraryEditorContainer');
 }
 
 function postLibrariesList(list) {
@@ -1507,9 +1489,6 @@ function postLibrariesList(list) {
 // Networks the editor moved in but the global NetworkMap doesn't know yet: merge them in, because
 // LibraryScope resolves each library's networkIds against the global NetworkMap.
 function saveEditorNetworkMapUnion(page) {
-    const slot = page.querySelector('#libraryEditorNetworksSlot');
-    const container = page.querySelector('#networkServicesContainer');
-    if (!slot || !container || !slot.contains(container)) return Promise.resolve();
     const options = parseNetworkOptions(page.querySelector('#activeNetworks').options);
     const config = window.configJellyBridge || {};
     const current = Array.isArray(config.NetworkMap) ? config.NetworkMap : ((config.ConfigDefaults && config.ConfigDefaults.NetworkMap) || []);
@@ -1534,7 +1513,7 @@ function saveLibraryEditor(page) {
     if (libraryEditorDraft) {
         stashCurrentLibraryDraft(page);
     }
-    if (pendingLibraryDrafts.size === 0) return;
+    if (pendingLibraryDrafts.size === 0) closeLibraryEditor(page);
 
     const allDrafts = Array.from(pendingLibraryDrafts.values());
     const newDrafts = allDrafts.filter(function (d) { return d && d.isNew; });
@@ -1644,7 +1623,7 @@ function duplicateLibraryEditorDraft(page) {
     libraryEditorOpenName = draftKey;
     renderDiscoverLibraries(page);
     updateLibraryUnsavedBar(page);
-    scrollToElement('libraryEditor');
+    scrollToElement('libraryEditorContainer');
 }
 
 function performDeleteLibrary(page, button) {
@@ -1749,7 +1728,7 @@ function initializeLibraryEditorBindings(page) {
     const resultClose = page.querySelector('#libraryResultClose');
     if (resultClose) resultClose.addEventListener('click', function () { clearLibraryResult(); });
 
-    const editor = libraryEditorElement = page.querySelector('#libraryEditor');
+    const editor = libraryEditorElement = page.querySelector('#libraryEditorContainer');
     if (!editor) return;
 
     editor.querySelector('#libraryEditorName').addEventListener('input', function () {
@@ -2163,6 +2142,9 @@ function populateSelectWithNetworks(selectElement, networks) {
             }
             seenIds.add(network.id);
 
+            // Prevent errors if the UI doesn't load the network values
+            network.id = network.id ?? 0; // Default ID if not provided
+            network.displayPriority = network.displayPriority ??  0; // Default priority if not provided
             // Network object with id
             option.value = network.id.toString();
             const displayText = `${network.displayPriority.toString().padStart(3, ' ')}. ${network.name} (${network.id})${network.country ? ` [${network.country}]` : ''}`;
@@ -3343,7 +3325,7 @@ function setInputField(page, propertyName, isCheckbox = false) {
     
     if (isCheckbox) {
         field.checked = configValue ?? defaultValue;
-        } else {
+    } else {
         field.value = configValue ?? '';
         if (defaultValue !== undefined) {
             field.placeholder = defaultValue.toString();
