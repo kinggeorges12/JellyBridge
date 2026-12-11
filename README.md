@@ -12,7 +12,7 @@
 A Jellyfin plugin that bridges Jellyfin with Jellyseerr (and Seerr\*) for seamless movie and series discovery and download requests.
 
 ## 📣 Changes coming in Version 6.0
-- More JellyBridge libraries! Release date is December 8th (pushing this back a week for testing). You will see a pop-up notice of the upgrade to your JellyBridge libraries. Read about it in [PR #84](https://github.com/kinggeorges12/JellyBridge/pull/84).
+- More JellyBridge libraries! Release date is January 8th (pushing this back another month for testing). You will see a pop-up notice of the upgrade to your JellyBridge libraries. Read about it in [PR #84](https://github.com/kinggeorges12/JellyBridge/pull/84).
 ![JellyBridge Library](https://raw.githubusercontent.com/MoFaye/JellyBridge/24eeaba0f9112122574a49ff04e8d09df80f92de/pr-discover-libraries.png)
 
 ## ✨ Features
